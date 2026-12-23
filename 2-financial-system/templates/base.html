@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ school_name }} — Finance{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>{{ school_name }} — Financial System</h1>
+      <p class="muted" style="margin:2px 0 0;">"{{ school_motto }}"</p>
+    </div>
+    <nav>
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard') }}">Students &amp; Fees</a>
+        <a href="{{ url_for('class_fees') }}">Class Fees</a>
+        <a href="{{ url_for('defaulters') }}">Defaulters</a>
+        <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+          <button type="submit" class="danger">Logout ({{ session.username }})</button>
+        </form>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="flash {{ category }}">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

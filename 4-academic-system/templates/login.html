@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:400px;margin:60px auto;" class="card no-print">
+  <h2>Academic Office Login</h2>
+  <form method="post" class="form">
+    <label>Username
+      <input type="text" name="username" placeholder="academic" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" required>
+    </label>
+    <button type="submit">Login</button>
+  </form>
+  <p class="muted" style="margin-top:12px;">
+    Default: <code>academic</code> / <code>academic123</code>
+  </p>
+</div>
+{% endblock %}

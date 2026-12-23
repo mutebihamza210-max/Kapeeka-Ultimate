@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="cards">
+  <div class="card"><h3>Students</h3><p>{{ summary.total_students }}</p></div>
+  <div class="card"><h3>Expected Fees</h3><p>{{ summary.total_expected | ugx }}</p></div>
+  <div class="card income"><h3>Collected</h3><p>{{ summary.total_collected | ugx }}</p></div>
+  <div class="card expense"><h3>Outstanding</h3><p>{{ summary.total_outstanding | ugx }}</p></div>
+  <div class="card"><h3>Uniform Collected</h3><p>{{ summary.uniform_collected | ugx }}</p></div>
+</section>
+
+<div class="toolbar">
+  <h2>Students &amp; Fees ({{ selected_term }})</h2>
+  <form method="get" class="inline-form">
+    <label>Term
+      <select name="term">
+        {% for t in ["Term 1", "Term 2", "Term 3"] %}
+          <option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Level
+      <select name="level">
+        <option value="">All</option>
+        <option value="O-Level" {% if level_filter == 'O-Level' %}selected{% endif %}>O-Level</option>
+        <option value="A-Level" {% if level_filter == 'A-Level' %}selected{% endif %}>A-Level</option>
+      </select>
+    </label>
+    <label>Residence
+      <select name="residence">
+        <option value="">All</option>
+        <option value="Day" {% if res_filter == 'Day' %}selected{% endif %}>Day Scholar</option>
+        <option value="Boarding" {% if res_filter == 'Boarding' %}selected{% endif %}>Boarding</option>
+      </select>
+    </label>
+    <label>Class
+      <select name="class">
+        <option value="">All</option>
+        {% for c in classes %}
+          <option value="{{ c }}" {% if c == class_filter %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Status
+      <select name="status">
+        <option value="">All</option>
+        <option value="Cleared" {% if status_filter == 'Cleared' %}selected{% endif %}>Cleared</option>
+        <option value="Defaulters" {% if status_filter == 'Defaulters' %}selected{% endif %}>Defaulters</option>
+      </select>
+    </label>
+    <button type="submit">Filter</button>
+  </form>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+  <table>
+    <tr>
+      <th>Reg No</th>
+      <th>Student</th>
+      <th>Level</th>
+      <th>Class &amp; Stream</th>
+      <th>Residence</th>
+      <th>School Pay Code</th>
+      <th>Total Fees</th>
+      <th>Paid</th>
+      <th>Balance</th>
+      <th>Uniform (220k)</th>
+      <th>Clearance</th>
+      <th>Action</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+      <td><code>{{ r.student.reg_no }}</code></td>
+      <td><strong>{{ r.student.full_name }}</strong></td>
+      <td><span class="tag">{{ r.student.level }}</span></td>
+      <td>{{ r.student.class_name }} ({{ r.student.stream }})</td>
+      <td><span class="tag {% if r.student.residence == 'Boarding' %}newcomer{% else %}ongoing{% endif %}">{{ r.student.residence }}</span></td>
+      <td>
+        <form method="post" action="{{ url_for('assign_pay_code', student_id=r.student.id) }}" style="display:flex;gap:4px;">
+          <input type="text" name="pay_code" value="{{ r.student.pay_code or '' }}" placeholder="PAY-001"
+                 style="width:100px;padding:4px;border:1px solid #cbd5e1;border-radius:5px;">
+          <button type="submit" class="btn-small">Save</button>
+        </form>
+      </td>
+      <td>{{ r.total_fees | ugx }}</td>
+      <td>{{ r.paid | ugx }}</td>
+      <td class="{% if r.balance > 0 %}owed{% else %}cleared{% endif %}">{{ r.balance | ugx }}</td>
+      <td>
+        {% if r.needs_uniform %}
+          {% if r.uniform_cleared %}
+            <span class="tag ongoing">Paid</span>
+          {% else %}
+            <span class="tag newcomer">Owing {{ r.uniform_balance | ugx }}</span>
+          {% endif %}
+        {% else %}
+          <span class="muted">—</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if r.cleared %}<span class="tag ongoing">CLEARED</span>
+        {% else %}<span class="tag newcomer">OWING</span>{% endif %}
+      </td>
+      <td><a class="btn-small" href="{{ url_for('student_fees', student_id=r.student.id, term=selected_term) }}">Open / Pay</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">No students match this filter.</p>
+{% endif %}
+{% endblock %}

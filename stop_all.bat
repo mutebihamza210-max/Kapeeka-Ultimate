@@ -1,0 +1,6 @@
+@echo off
+title Stopping Kapeeka Ultimate Servers...
+echo Stopping all Python / Flask servers...
+taskkill /F /IM python.exe /T >nul 2>&1
+echo All server windows stopped.
+timeout /t 2 >nul

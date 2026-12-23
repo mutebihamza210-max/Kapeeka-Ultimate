@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="toolbar no-print">
+  <h2>Select Class, Stream &amp; Term</h2>
+  <form method="get" class="inline-form">
+    <label>Class
+      <select name="class">
+        <option value="">-- Select --</option>
+        {% for c in classes %}
+          <option value="{{ c }}" {% if c == selected_class %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Stream
+      <select name="stream">
+        <option value="">-- Select --</option>
+        {% for st in streams %}
+          <option value="{{ st }}" {% if st == selected_stream %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Term
+      <select name="term">
+        {% for t in ["Term 1", "Term 2", "Term 3"] %}
+          <option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Load</button>
+  </form>
+
+  {% if selected_class and selected_stream %}
+  <form method="post" action="{{ url_for('compute_rankings') }}" style="display:inline;">
+    <input type="hidden" name="class_name" value="{{ selected_class }}">
+    <input type="hidden" name="stream" value="{{ selected_stream }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+    <button type="submit" class="btn">Compute Marks, Grades &amp; Rankings</button>
+  </form>
+    <form method="post" action="{{ url_for('promote_class') }}" style="display:inline;"
+        onsubmit="return confirm('Promote all active students in {{ selected_class }} ({{ selected_stream }}) to the next class? S.4 will automatically become A-Level.');">
+    <input type="hidden" name="class_name" value="{{ selected_class }}">
+    <input type="hidden" name="stream" value="{{ selected_stream }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+    <label style="font-size:12px;margin-left:8px;">New Stream:
+      <input type="text" name="new_stream" value="{{ selected_stream }}" style="width:80px;padding:4px;">
+    </label>
+    <button type="submit" class="btn-small" style="background:#fef3c7;color:#92400e;">
+      ⬆ Promote Class to Next Level
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if selected_class and selected_stream %}
+  <h2>{{ selected_class }} ({{ selected_stream }}) — {{ selected_term }} Reports ({{ reports|length }})</h2>
+
+  {% if reports %}
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Pos</th>
+        <th>Reg No</th>
+        <th>Student</th>
+        <th>Total</th>
+        <th>Average</th>
+        <th>Grade</th>
+        <th>Aggregate</th>
+        <th>Fees Status</th>
+        <th>Comments &amp; Promotion</th>
+        <th>Report Card</th>
+      </tr>
+      {% for r in reports %}
+      <tr>
+        <td><strong>{{ r.position }}</strong> / {{ r.out_of }}</td>
+        <td><code>{{ r.reg_no }}</code></td>
+        <td>
+          <strong>{{ r.full_name }}</strong>
+          {% if r.photo_filename %}
+            <br><img src="{{ url_for('serve_photo', filename=r.photo_filename) }}" style="width:34px;height:34px;object-fit:cover;border-radius:4px;margin-top:4px;">
+          {% endif %}
+        </td>
+        <td><strong>{{ r.total_marks }}</strong></td>
+        <td>{{ r.average_marks }}%</td>
+        <td><span class="tag">{{ r.grade }}</span></td>
+        <td>{{ r.aggregate }}</td>
+        <td>
+          {% if r.fee.cleared %}
+            <span class="tag ongoing">CLEARED</span>
+          {% else %}
+            <span class="tag newcomer">OWING {{ r.fee.balance | ugx }}</span>
+          {% endif %}
+        </td>
+        <td style="min-width:280px;">
+          <form method="post" action="{{ url_for('update_report', report_id=r.id) }}" class="mini-form">
+            <input type="hidden" name="back_class" value="{{ selected_class }}">
+            <input type="hidden" name="back_stream" value="{{ selected_stream }}">
+            <input type="hidden" name="back_term" value="{{ selected_term }}">
+
+            <input type="text" name="teacher_comment" value="{{ r.teacher_comment or '' }}"
+                   placeholder="Class Teacher Comment" style="width:100%;margin-bottom:4px;padding:5px;">
+            <input type="text" name="head_comment" value="{{ r.head_comment or '' }}"
+                   placeholder="Head Teacher Comment" style="width:100%;margin-bottom:4px;padding:5px;">
+            <input type="text" name="promotion_status" value="{{ r.promotion_status or '' }}"
+                   placeholder="e.g. Promoted to S.3 Blue" style="width:100%;margin-bottom:4px;padding:5px;">
+
+            <label style="font-size:12px;font-weight:600;">
+              <input type="checkbox" name="published" value="1" {% if r.published %}checked{% endif %}>
+              Publish to Student Portal
+            </label>
+            <button type="submit" class="btn-small" style="margin-top:4px;">Save</button>
+          </form>
+        </td>
+        <td>
+          <a class="btn-small" target="_blank"
+             href="{{ url_for('report_card', student_id=r.student_id, term=selected_term) }}">
+            🖨 Report Card
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+    <p class="empty">No computed reports yet for this class/stream/term. Click <strong>Compute Marks, Grades &amp; Rankings</strong> after teachers have entered marks in the Staff Portal.</p>
+  {% endif %}
+{% else %}
+  <p class="empty">Choose a Class and Stream above, then click Load.</p>
+{% endif %}
+
+{% endblock %}

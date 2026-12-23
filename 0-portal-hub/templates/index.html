@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ school_name }} — Kapeeka Ultimate Portal Hub</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0; background: #0f172a; color: #f8fafc;
+    }
+    header {
+      text-align: center; padding: 48px 16px 24px;
+      background: linear-gradient(135deg, #1e3a8a, #15803d);
+    }
+    header h1 { margin: 0; font-size: 30px; }
+    header p { margin: 6px 0 0; color: #e2e8f0; font-style: italic; }
+    .grid {
+      max-width: 1050px; margin: 32px auto; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;
+    }
+    .tile {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 22px; text-decoration: none; color: #fff;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: transform .15s, border-color .15s;
+    }
+    .tile:hover { transform: translateY(-3px); border-color: #38bdf8; }
+    .tile h2 { margin: 0; font-size: 18px; color: #38bdf8; }
+    .tile p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+    .badge {
+      display: inline-block; align-self: flex-start; font-size: 11px;
+      background: #334155; color: #e2e8f0; padding: 2px 8px; border-radius: 999px;
+    }
+    footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ school_name }}</h1>
+    <p>"{{ motto }}" — Kapeeka Ultimate Connected System</p>
+  </header>
+
+  <main class="grid">
+    <a class="tile" href="http://127.0.0.1:5003/login">
+      <span class="badge">Port 5003</span>
+      <h2>1. Student Management System</h2>
+      <p>Register new students, assign Registration Numbers &amp; Passwords, upload passport photos, manage O’Level / A’Level, Day &amp; Boarding.</p>
+    </a>
+
+    <a class="tile" href="http://127.0.0.1:5000/login">
+      <span class="badge">Port 5000</span>
+      <h2>2. Financial System (Bursar)</h2>
+      <p>Assign School Pay Codes, manage itemized school fees, School Uniform (220,000 UGX), defaulters, and printable official receipts.</p>
+    </a>
+
+    <a class="tile" href="http://127.0.0.1:5002/login">
+      <span class="badge">Port 5002</span>
+      <h2>3. Staff / Teacher Portal</h2>
+      <p>Teachers enter termly marks by Class &amp; Stream and publish Exam / Test timetables.</p>
+    </a>
+
+    <a class="tile" href="http://127.0.0.1:5004/login">
+      <span class="badge">Port 5004</span>
+      <h2>4. Academic Management System</h2>
+      <p>Compute totals, averages, grades, aggregates, rankings, comments, promotion, and print Report Cards.</p>
+    </a>
+
+    <a class="tile" href="http://127.0.0.1:5001/login">
+      <span class="badge">Port 5001</span>
+      <h2>5. Student Portal (Mobile App)</h2>
+      <p>Students log in with Reg No &amp; Password to view fees balance, timetables, and results (when fees are cleared).</p>
+    </a>
+  </main>
+
+  <footer>
+    &copy; {{ school_name }} — Kapeeka Ultimate Connected System
+  </footer>
+</body>
+</html>

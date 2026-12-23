@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Exams &amp; Tests Timetable — {{ student.class_name }} ({{ student.stream }})</h2>
+
+<h3>Upcoming ({{ upcoming|length }})</h3>
+{% if upcoming %}
+<div class="table-wrap">
+<table>
+  <tr><th>Date</th><th>Time</th><th>Type</th><th>Subject</th><th>Title</th><th>Term</th><th>Venue</th></tr>
+  {% for e in upcoming %}
+  <tr>
+    <td>{{ e.exam_date }}</td>
+    <td>{{ e.start_time }} – {{ e.end_time }}</td>
+    <td><span class="tag">{{ e.item_type }}</span></td>
+    <td>{{ e.subject }}</td>
+    <td>{{ e.title }}</td>
+    <td>{{ e.term }}</td>
+    <td>{{ e.venue }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<p class="empty">No upcoming exams or tests scheduled for your class.</p>
+{% endif %}
+
+<h3>Past ({{ past|length }})</h3>
+{% if past %}
+<div class="table-wrap">
+<table>
+  <tr><th>Date</th><th>Time</th><th>Type</th><th>Subject</th><th>Title</th><th>Venue</th></tr>
+  {% for e in past %}
+  <tr>
+    <td>{{ e.exam_date }}</td>
+    <td>{{ e.start_time }} – {{ e.end_time }}</td>
+    <td><span class="tag">{{ e.item_type }}</span></td>
+    <td>{{ e.subject }}</td>
+    <td>{{ e.title }}</td>
+    <td>{{ e.venue }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<p class="empty">No past exams recorded.</p>
+{% endif %}
+
+{% endblock %}

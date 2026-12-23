@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}My Results — {{ student.full_name }}{% endblock %}
+{% block content %}
+
+<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+  <h2 style="margin:0;">Results &amp; Report Card — {{ student.full_name }}</h2>
+  {% if gate == 'ok' %}
+    <button type="button" class="btn-small" onclick="window.print()">🖨 Print / Save PDF</button>
+  {% endif %}
+</div>
+
+<form method="get" class="inline-form no-print" style="margin:12px 0;">
+  <label>Select Term
+    <select name="term">
+      {% for t in terms %}
+        <option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>
+      {% else %}
+        <option value="">No terms yet</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Show</button>
+</form>
+
+{% if gate == 'no_fee_structure' %}
+  <div class="gate-box gate-warn">
+    Fee structure for {{ selected_term }} has not been set by the Bursar yet.
+    Results for this term are not available.
+  </div>
+
+{% elif gate == 'blocked_fees' %}
+  <div class="gate-box gate-blocked">
+    <h3>🔒 Results Withheld</h3>
+    <p>Please clear your outstanding school fees balance to view your {{ selected_term }} results.</p>
+    <p><strong>Total Fees:</strong> {{ fee.total_fees | ugx }} ·
+       <strong>Paid:</strong> {{ fee.paid | ugx }} ·
+       <strong>Outstanding:</strong> {{ fee.balance | ugx }}</p>
+    <p class="muted">Visit the Bursar's office to pay via Cash, Mobile Money, or Bank.</p>
+  </div>
+
+{% elif gate == 'pending_publish' %}
+  <div class="gate-box gate-warn">
+    <h3>Results Pending Publication</h3>
+    <p>Your fees for {{ selected_term }} are cleared ✅, but the Academic Office has not yet published your report. Please check again later.</p>
+  </div>
+
+{% else %}
+  <!-- CLEARED + PUBLISHED -->
+  <div class="report-card">
+    <div class="rc-header">
+      <div>
+        <h1>{{ school_name }}</h1>
+        <p>{{ school_contact }}</p>
+        <p><em>"{{ school_motto }}"</em></p>
+      </div>
+      <div style="text-align:right;">
+        <h2>TERMINAL REPORT CARD</h2>
+        <p><strong>Term:</strong> {{ selected_term }}</p>
+        <p><strong>Printed:</strong> {{ printed_on }}</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <table class="plain">
+      <tr>
+        <th>Student</th><td>{{ student.full_name }}</td>
+        <th>Reg No</th><td><code>{{ student.reg_no }}</code></td>
+      </tr>
+      <tr>
+        <th>Class &amp; Stream</th><td>{{ student.class_name }} ({{ student.stream }})</td>
+        <th>Fees Status</th><td><span style="color:#065f46;font-weight:700;">CLEARED</span></td>
+      </tr>
+    </table>
+
+    {% if subject_rows %}
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th class="num">Marks (%)</th>
+          <th class="num">Grade</th>
+          <th class="num">Points</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in subject_rows %}
+        <tr>
+          <td>{{ row.subject }}</td>
+          <td class="num">{{ row.marks }}</td>
+          <td class="num"><strong>{{ row.grade }}</strong></td>
+          <td class="num">{{ row.points }}</td>
+          <td>{{ row.remark }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No subject marks recorded for this term.</p>
+    {% endif %}
+
+    <div class="rc-summary">
+      <table class="plain">
+        <tr>
+          <th>Total Marks</th><td>{{ report.total_marks }}</td>
+          <th>Average</th><td>{{ report.average_marks }}%</td>
+        </tr>
+        <tr>
+          <th>Overall Grade</th><td>{{ report.grade }}</td>
+          <th>Aggregate</th><td>{{ report.aggregate }}</td>
+        </tr>
+        <tr>
+          <th>Position in Stream</th><td colspan="3"><strong>{{ report.position }} / {{ report.out_of }}</strong></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="rc-comments">
+      <p><strong>Class Teacher's Comment:</strong> {{ report.teacher_comment or "—" }}</p>
+      <p><strong>Head Teacher's Comment:</strong> {{ report.head_comment or "—" }}</p>
+      <p><strong>Promotion Status:</strong> {{ report.promotion_status or "—" }}</p>
+    </div>
+
+    <div class="rc-signatures">
+      <div><p>___________________________</p><p>Class Teacher</p></div>
+      <div><p>___________________________</p><p>Head Teacher</p></div>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}

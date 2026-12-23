@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy — {{ school_name }}{% endblock %}
+{% block content %}
+<h2>Privacy Policy — {{ school_name }} Student Portal</h2>
+<p class="muted">Last updated: 2026</p>
+<p>This portal is operated by <strong>{{ school_name }}</strong> for enrolled students and parents/guardians to view academic results, fee balances, and exam/test timetables.</p>
+<h3>Data Collected</h3>
+<ul>
+  <li>Student Registration Number, Name, Class &amp; Stream, Level, Residence</li>
+  <li>Passport Photo</li>
+  <li>Fee Payment History and Balances</li>
+  <li>Termly Marks, Grades, Aggregates, Rankings, and Comments</li>
+</ul>
+<h3>Usage &amp; Security</h3>
+<p>Data is used strictly for school administration. Access requires a Registration Number and Password issued by the school. We do not sell or share data with third parties.</p>
+<h3>Contact</h3>
+<p>{{ school_contact }}</p>
+{% endblock %}

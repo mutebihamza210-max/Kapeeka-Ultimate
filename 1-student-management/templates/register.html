@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Register New Student</h2>
+<form method="post" enctype="multipart/form-data" class="form" style="max-width:620px;">
+  <label>Full Name *
+    <input type="text" name="full_name" required placeholder="e.g. Jane Doe">
+  </label>
+  <label>Age
+    <input type="number" name="age" min="3" max="30" placeholder="e.g. 14">
+  </label>
+  <label>Gender
+    <select name="gender">
+      <option value="">Select</option>
+      <option>Male</option>
+      <option>Female</option>
+    </select>
+  </label>
+  <label>Class *
+    <input type="text" id="classInput" name="class_name" required placeholder="e.g. S.1, S.2, S.5, S.6" oninput="autoLevel()">
+  </label>
+  <label>Stream *
+    <input type="text" name="stream" required placeholder="e.g. Blue, Green">
+  </label>
+  <label>Level *
+    <select name="level" id="levelSelect" required>
+      <option value="O-Level">O-Level (S.1 – S.4)</option>
+      <option value="A-Level">A-Level (S.5 – S.6)</option>
+    </select>
+  </label>
+  <label>Residence / Category *
+    <select name="residence" required>
+      <option value="Day">Day Scholar</option>
+      <option value="Boarding">Boarding Student</option>
+    </select>
+  </label>
+  <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+    <input type="checkbox" name="pays_uniform" value="1" style="width:auto;">
+    Include School Uniform (UGX 220,000)
+  </label>
+  <label>Student Type
+    <select name="student_type">
+      <option value="Newcomer">Newcomer (New Student)</option>
+      <option value="Ongoing">Ongoing (Continuing Student)</option>
+    </select>
+  </label>
+  <label>Previous School (for newcomers)
+    <input type="text" name="previous_school" placeholder="e.g. Kapeeka Primary School">
+  </label>
+  <label>Passport Photo (JPG / PNG / WEBP)
+    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp">
+  </label>
+  <button type="submit">Register Student &amp; Generate Reg No</button>
+</form>
+
+<script>
+  function autoLevel() {
+    const cls = (document.getElementById("classInput").value || "").toUpperCase().replace(/\s+/g, "");
+    const lvl = document.getElementById("levelSelect");
+    if (cls.includes("S.5") || cls.includes("S.6")) {
+      lvl.value = "A-Level";
+    } else if (cls.includes("S.")) {
+      lvl.value = "O-Level";
+    }
+  }
+</script>
+{% endblock %}

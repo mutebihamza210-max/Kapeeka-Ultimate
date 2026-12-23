@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="cards">
+  <div class="card"><h3>Total Students</h3><p>{{ counts.total }}</p></div>
+  <div class="card"><h3>O’Level</h3><p>{{ counts.olevel }}</p></div>
+  <div class="card"><h3>A’Level</h3><p>{{ counts.alevel }}</p></div>
+  <div class="card"><h3>Day Scholars</h3><p>{{ counts.day }}</p></div>
+  <div class="card"><h3>Boarding</h3><p>{{ counts.boarding }}</p></div>
+  <div class="card"><h3>Newcomers</h3><p>{{ counts.newcomers }}</p></div>
+</section>
+
+<div class="toolbar">
+  <h2>Registered Students ({{ students|length }})</h2>
+  <form method="get" class="inline-form">
+    <label>Level
+      <select name="level">
+        <option value="">All Levels</option>
+        <option value="O-Level" {% if level_filter == 'O-Level' %}selected{% endif %}>O-Level</option>
+        <option value="A-Level" {% if level_filter == 'A-Level' %}selected{% endif %}>A-Level</option>
+      </select>
+    </label>
+    <label>Residence
+      <select name="residence">
+        <option value="">All</option>
+        <option value="Day" {% if res_filter == 'Day' %}selected{% endif %}>Day Scholar</option>
+        <option value="Boarding" {% if res_filter == 'Boarding' %}selected{% endif %}>Boarding</option>
+      </select>
+    </label>
+    <label>Class
+      <select name="class">
+        <option value="">All Classes</option>
+        {% for c in classes %}
+          <option value="{{ c }}" {% if c == class_filter %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Type
+      <select name="type">
+        <option value="">All</option>
+        <option value="Newcomer" {% if type_filter == 'Newcomer' %}selected{% endif %}>Newcomer</option>
+        <option value="Ongoing" {% if type_filter == 'Ongoing' %}selected{% endif %}>Ongoing</option>
+      </select>
+    </label>
+    <button type="submit">Filter</button>
+    <a class="btn" href="{{ url_for('register_student') }}">+ Register Student</a>
+  </form>
+</div>
+
+{% if students %}
+<div class="table-wrap">
+  <table>
+    <tr>
+      <th>Photo</th>
+      <th>Reg No</th>
+      <th>Full Name</th>
+      <th>Level</th>
+      <th>Class &amp; Stream</th>
+      <th>Residence</th>
+      <th>Uniform</th>
+      <th>Type</th>
+      <th>Pay Code</th>
+      <th>Action</th>
+    </tr>
+    {% for s in students %}
+    <tr>
+      <td>
+        {% if s.photo_filename %}
+          <img src="{{ url_for('serve_photo', filename=s.photo_filename) }}"
+               style="width:42px;height:42px;object-fit:cover;border-radius:6px;">
+        {% else %}—{% endif %}
+      </td>
+      <td><code>{{ s.reg_no }}</code></td>
+      <td><strong>{{ s.full_name }}</strong></td>
+      <td><span class="tag">{{ s.level }}</span></td>
+      <td>{{ s.class_name }} <span class="muted">({{ s.stream }})</span></td>
+      <td>
+        <span class="tag {% if s.residence == 'Boarding' %}newcomer{% else %}ongoing{% endif %}">
+          {{ s.residence }}
+        </span>
+      </td>
+      <td>{% if s.pays_uniform %}<span class="tag">Uniform (220k)</span>{% else %}—{% endif %}</td>
+      <td>{{ s.student_type }}</td>
+      <td>{% if s.pay_code %}<code>{{ s.pay_code }}</code>{% else %}<span class="tag">Pending</span>{% endif %}</td>
+      <td>
+        <form method="post" action="{{ url_for('reset_student_password', student_id=s.id) }}"
+              onsubmit="return confirm('Reset password for {{ s.full_name }}?');">
+          <button type="submit" class="btn-small">Reset Password</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty">No students match this filter.</p>
+{% endif %}
+
+{% endblock %}
