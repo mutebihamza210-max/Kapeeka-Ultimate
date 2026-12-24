@@ -20,6 +20,21 @@ SCHOOL_NAME = "Kapeeka High School"
 SCHOOL_MOTTO = "We Embrace Victory"
 SCHOOL_CONTACT = "P.O. Box 123, Kapeeka, Uganda · Tel: +256 700 000 000"
 
+# Security hardening
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=False,  # Set True once accessed only via HTTPS
+    PERMANENT_SESSION_LIFETIME=1800,
+)
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 
 @app.context_processor
 def inject_school():
@@ -433,5 +448,4 @@ def assetlinks():
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5001))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="127.0.0.1", port=5001, debug=False)

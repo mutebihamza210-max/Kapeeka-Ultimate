@@ -112,6 +112,8 @@ def logout():
 def serve_photo(filename):
     return send_from_directory(PHOTO_DIR, filename)
 
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # 2 MB
+
 
 # ---------------- Dashboard with Filters ----------------
 
@@ -257,4 +259,5 @@ def reset_student_password(student_id):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5003, debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="127.0.0.1", port=5001, debug=debug_mode)

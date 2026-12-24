@@ -191,6 +191,17 @@ def dashboard():
         reports = enriched
 
     subjects = conn.execute("SELECT * FROM subjects ORDER BY id").fetchall()
+    
+    existing_marks = {}
+    if selected_class and selected_stream:
+        rows = conn.execute("""
+            SELECT r.student_id, r.subject, r.marks
+            FROM results r
+            JOIN students s ON s.id = r.student_id
+            WHERE s.class_name=? AND s.stream=? AND r.term=? AND r.exam_type='End of Term'
+        """, (selected_class, selected_stream, selected_term)).fetchall()
+        for r in rows:
+            existing_marks[(r["student_id"], r["subject"])] = r["marks"]
 
     conn.close()
     return render_template(
@@ -202,6 +213,7 @@ def dashboard():
         selected_term=selected_term,
         reports=reports,
         subjects=subjects,
+        existing_marks=existing_marks,
     )
 
 
@@ -549,9 +561,5 @@ def promote_class():
 
 
 if __name__ == "__main__":
-    ensure_academic_account()
-    app.run(host="0.0.0.0", port=5004, debug=True)
-
-if __name__ == "__main__":
-    ensure_academic_account()
-    app.run(host="0.0.0.0", port=5004, debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="127.0.0.1", port=5001, debug=debug_mode)

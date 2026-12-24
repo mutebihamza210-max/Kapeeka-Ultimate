@@ -18,6 +18,21 @@ PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 SCHOOL_NAME = "Kapeeka High School"
 SCHOOL_MOTTO = "We Embrace Victory"
 
+# Security hardening
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=False,  # Set True once accessed only via HTTPS
+    PERMANENT_SESSION_LIFETIME=1800,
+)
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 
 @app.context_processor
 def inject_school():
@@ -143,6 +158,18 @@ def dashboard():
         SELECT * FROM timetables
         ORDER BY exam_date DESC, start_time DESC LIMIT 25
     """).fetchall()
+    
+        # Existing marks map: {(student_id, subject): marks}
+    existing_marks = {}
+    if selected_class and selected_stream:
+        rows = conn.execute("""
+            SELECT r.student_id, r.subject, r.marks
+            FROM results r
+            JOIN students s ON s.id = r.student_id
+            WHERE s.class_name=? AND s.stream=? AND r.term=? AND r.exam_type='End of Term'
+        """, (selected_class, selected_stream, selected_term)).fetchall()
+        for r in rows:
+            existing_marks[(r["student_id"], r["subject"])] = r["marks"]
 
     conn.close()
 
@@ -276,7 +303,57 @@ def delete_timetable(tt_id):
     flash("Timetable entry deleted.", "success")
     return redirect(url_for("dashboard"))
 
+@app.route("/results/save-grid", methods=["POST"])
+def save_results_grid():
+    class_name = request.form.get("class_name", "").strip()
+    stream = request.form.get("stream", "").strip()
+    term = request.form.get("term", "Term 1").strip() or "Term 1"
+    exam_type = request.form.get("exam_type", "End of Term").strip() or "End of Term"
+
+    conn = get_db()
+    students = conn.execute(
+        "SELECT id, class_name, stream FROM students WHERE class_name=? AND stream=? AND status='Active'",
+        (class_name, stream),
+    ).fetchall()
+
+    saved = 0
+    for s in students:
+        for key, val in request.form.items():
+            # input names look like: mark_<student_id>_<subject>
+            if not key.startswith(f"mark_{s['id']}_"):
+                continue
+            val = val.strip()
+            if val == "":
+                continue
+            subject = key.split("_", 2)[2]
+            try:
+                marks = int(val)
+                if not (0 <= marks <= 100):
+                    continue
+            except ValueError:
+                continue
+
+            dup = conn.execute("""
+                SELECT id FROM results
+                WHERE student_id=? AND subject=? AND term=? AND exam_type=?
+            """, (s["id"], subject, term, exam_type)).fetchone()
+
+            if dup:
+                conn.execute("UPDATE results SET marks=? WHERE id=?", (marks, dup["id"]))
+            else:
+                conn.execute("""
+                    INSERT INTO results (student_id, subject, class_name, stream, term, exam_type, marks, entered_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (s["id"], subject, s["class_name"], s["stream"], term, exam_type, marks,
+                      session.get("full_name", "Teacher")))
+            saved += 1
+
+    log_audit(conn, "BULK_RESULTS", "results", 0, f"{class_name} {stream} {term} saved={saved}")
+    conn.commit()
+    conn.close()
+    flash(f"Saved {saved} subject mark(s) for {class_name} ({stream}) — {term}.", "success")
+    return redirect(url_for("dashboard", **{"class": class_name, "stream": stream, "term": term}))
+
 
 if __name__ == "__main__":
-    ensure_teacher_account()
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(host="127.0.0.1", port=5001, debug=False)
