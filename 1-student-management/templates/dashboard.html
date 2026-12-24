@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 
-<section class="cards">
-  <div class="card"><h3>Total Students</h3><p>{{ counts.total }}</p></div>
-  <div class="card"><h3>O’Level</h3><p>{{ counts.olevel }}</p></div>
-  <div class="card"><h3>A’Level</h3><p>{{ counts.alevel }}</p></div>
-  <div class="card"><h3>Day Scholars</h3><p>{{ counts.day }}</p></div>
-  <div class="card"><h3>Boarding</h3><p>{{ counts.boarding }}</p></div>
-  <div class="card"><h3>Newcomers</h3><p>{{ counts.newcomers }}</p></div>
+<section class="kpi-grid">
+  <div class="card"><h3>Total Students</h3><p class="kpi-value">{{ counts.total }}</p></div>
+  <div class="card"><h3>O’Level</h3><p class="kpi-value">{{ counts.olevel }}</p></div>
+  <div class="card"><h3>A’Level</h3><p class="kpi-value">{{ counts.alevel }}</p></div>
+  <div class="card"><h3>Day Scholars</h3><p class="kpi-value">{{ counts.day }}</p></div>
+  <div class="card"><h3>Boarding</h3><p class="kpi-value">{{ counts.boarding }}</p></div>
+  <div class="card"><h3>Newcomers</h3><p class="kpi-value">{{ counts.newcomers }}</p></div>
 </section>
 
-<div class="toolbar">
-  <h2>Registered Students ({{ students|length }})</h2>
-  <form method="get" class="inline-form">
+<div class="card">
+  <form method="get" class="inline-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
     <label>Level
       <select name="level">
         <option value="">All Levels</option>
@@ -23,7 +22,7 @@
     <label>Residence
       <select name="residence">
         <option value="">All</option>
-        <option value="Day" {% if res_filter == 'Day' %}selected{% endif %}>Day Scholar</option>
+        <option value="Day" {% if res_filter == 'Day' %}selected{% endif %}>Day</option>
         <option value="Boarding" {% if res_filter == 'Boarding' %}selected{% endif %}>Boarding</option>
       </select>
     </label>
@@ -43,57 +42,113 @@
       </select>
     </label>
     <button type="submit">Filter</button>
-    <a class="btn" href="{{ url_for('register_student') }}">+ Register Student</a>
+    <a class="btn-small" href="{{ url_for('register_student') }}">+ Register Student</a>
   </form>
 </div>
 
 {% if students %}
 <div class="table-wrap">
   <table>
-    <tr>
-      <th>Photo</th>
-      <th>Reg No</th>
-      <th>Full Name</th>
-      <th>Level</th>
-      <th>Class &amp; Stream</th>
-      <th>Residence</th>
-      <th>Uniform</th>
-      <th>Type</th>
-      <th>Pay Code</th>
-      <th>Action</th>
-    </tr>
-    {% for s in students %}
-    <tr>
-      <td>
-        {% if s.photo_filename %}
-          <img src="{{ url_for('serve_photo', filename=s.photo_filename) }}"
-               style="width:42px;height:42px;object-fit:cover;border-radius:6px;">
-        {% else %}—{% endif %}
-      </td>
-      <td><code>{{ s.reg_no }}</code></td>
-      <td><strong>{{ s.full_name }}</strong></td>
-      <td><span class="tag">{{ s.level }}</span></td>
-      <td>{{ s.class_name }} <span class="muted">({{ s.stream }})</span></td>
-      <td>
-        <span class="tag {% if s.residence == 'Boarding' %}newcomer{% else %}ongoing{% endif %}">
-          {{ s.residence }}
-        </span>
-      </td>
-      <td>{% if s.pays_uniform %}<span class="tag">Uniform (220k)</span>{% else %}—{% endif %}</td>
-      <td>{{ s.student_type }}</td>
-      <td>{% if s.pay_code %}<code>{{ s.pay_code }}</code>{% else %}<span class="tag">Pending</span>{% endif %}</td>
-      <td>
-        <form method="post" action="{{ url_for('reset_student_password', student_id=s.id) }}"
-              onsubmit="return confirm('Reset password for {{ s.full_name }}?');">
-          <button type="submit" class="btn-small">Reset Password</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
+    <thead>
+      <tr>
+        <th>Photo</th>
+        <th>Reg No</th>
+        <th>Full Name</th>
+        <th>Level</th>
+        <th>Class &amp; Stream</th>
+        <th>Residence</th>
+        <th>Type</th>
+        <th>Uniform</th>
+        <th>Pay Code</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td>
+          {% if s.photo_filename %}
+            <img src="{{ url_for('serve_photo', filename=s.photo_filename) }}"
+                 alt="Photo"
+                 style="width:36px;height:36px;object-fit:cover;border-radius:50%;border:1px solid #CBD5E1;">
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td><code>{{ s.reg_no }}</code></td>
+        <td><strong>{{ s.full_name }}</strong></td>
+        <td><span class="tag">{{ s.level }}</span></td>
+        <td>{{ s.class_name }} <span class="muted">({{ s.stream }})</span></td>
+        <td>
+          <span class="tag {% if s.residence == 'Boarding' %}pending{% else %}success{% endif %}">
+            {{ s.residence }}
+          </span>
+        </td>
+        <td>{{ s.student_type }}</td>
+        <td>
+          {% if s.pays_uniform %}
+            <span class="tag pending">Uniform (220k)</span>
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if s.pay_code %}
+            <code>{{ s.pay_code }}</code>
+          {% else %}
+            <span class="tag pending">Pending</span>
+          {% endif %}
+        </td>
+        <td style="display:flex;gap:6px;align-items:center;">
+          <button type="button"
+                  class="btn-small js-profile-btn"
+                  data-name="{{ s.full_name }}"
+                  data-reg="{{ s.reg_no }}"
+                  data-level="{{ s.level }}"
+                  data-class="{{ s.class_name }} ({{ s.stream }})"
+                  data-residence="{{ s.residence }}"
+                  data-type="{{ s.student_type }}"
+                  data-prev="{{ s.previous_school or '—' }}"
+                  data-uniform="{% if s.pays_uniform %}Yes (220,000 UGX){% else %}No{% endif %}">
+            Profile
+          </button>
+
+          <form method="post"
+                action="{{ url_for('reset_student_password', student_id=s.id) }}"
+                onsubmit="return confirm('Reset portal password?');">
+            <button type="submit" class="btn-small">Reset PW</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
   </table>
 </div>
 {% else %}
 <p class="empty">No students match this filter.</p>
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".js-profile-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var d = this.dataset;
+      var body = document.getElementById("studentDrawerBody");
+      body.innerHTML =
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+          '<div><strong>Full Name</strong><div>' + d.name + '</div></div>' +
+          '<div><strong>Reg No</strong><div><code>' + d.reg + '</code></div></div>' +
+          '<div><strong>Level</strong><div>' + d.level + '</div></div>' +
+          '<div><strong>Class &amp; Stream</strong><div>' + d.class + '</div></div>' +
+          '<div><strong>Residence</strong><div>' + d.residence + '</div></div>' +
+          '<div><strong>Student Type</strong><div>' + d.type + '</div></div>' +
+          '<div><strong>Previous School</strong><div>' + d.prev + '</div></div>' +
+          '<div><strong>School Uniform</strong><div>' + d.uniform + '</div></div>' +
+        '</div>';
+      openDrawer("studentDrawer");
+    });
+  });
+</script>
 {% endblock %}

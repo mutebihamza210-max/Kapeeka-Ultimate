@@ -1,36 +1,50 @@
 <h2>Payment History ({{ payments|length }})</h2>
 {% if payments %}
 <div class="table-wrap">
-<table>
-  <tr>
-    <th>Date</th>
-    <th>Category</th>
-    <th>Term</th>
-    <th>Amount</th>
-    <th>Method</th>
-    <th>Receipt No</th>
-    <th>Recorded By</th>
-    <th>Action</th>
-  </tr>
-  {% for p in payments %}
-  <tr>
-    <td>{{ p.date }}</td>
-    <td>
-      <span class="tag {% if p.fee_category == 'Uniform' %}newcomer{% else %}ongoing{% endif %}">
-        {{ p.fee_category or 'School Fees' }}
-      </span>
-    </td>
-    <td>{{ p.term }}</td>
-    <td><strong>{{ p.amount | ugx }}</strong></td>
-    <td>{{ p.method }}</td>
-    <td>{{ p.receipt_no or "—" }}</td>
-    <td>{{ p.recorded_by }}</td>
-    <td>
-      <a class="btn-small" href="{{ url_for('fee_receipt', payment_id=p.id) }}">🖨 Receipt</a>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th><th>Category</th><th>Term</th><th class="num">Amount</th>
+        <th>Method</th><th>Receipt No</th><th>Recorded By</th><th>Status</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td>{{ p.date }}</td>
+        <td>
+          <span class="tag {% if p.fee_category == 'Uniform' %}pending{% else %}success{% endif %}">
+            {{ p.fee_category or 'School Fees' }}
+          </span>
+        </td>
+        <td>{{ p.term }}</td>
+        <td class="num"><strong>{{ p.amount | ugx }}</strong></td>
+        <td>{{ p.method }}</td>
+        <td>{{ p.receipt_no or "—" }}</td>
+        <td>{{ p.recorded_by or "—" }}</td>
+        <td>
+          {% if p.voided %}
+            <span class="tag overdue">VOIDED</span>
+          {% else %}
+            <span class="tag success">ACTIVE</span>
+          {% endif %}
+        </td>
+        <td style="display:flex;gap:6px;align-items:center;">
+          <a class="btn-small" href="{{ url_for('fee_receipt', payment_id=p.id) }}">🖨 Receipt</a>
+          {% if not p.voided and (current_role in ['bursar', 'admin']) %}
+          <form method="post" action="{{ url_for('request_void_payment', payment_id=p.id) }}"
+                onsubmit="return confirm('Submit void request for approval?');" style="display:flex;gap:4px;">
+            <input type="hidden" name="student_id" value="{{ fin.student.id }}">
+            <input type="hidden" name="term" value="{{ fin.term }}">
+            <input type="text" name="reason" placeholder="Void reason" required style="width:110px;padding:4px;font-size:12px;">
+            <button type="submit" class="btn-small">Request Void</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% else %}
 <p class="empty">No payments recorded yet.</p>

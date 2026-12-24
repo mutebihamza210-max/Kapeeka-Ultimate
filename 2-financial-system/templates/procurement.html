@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Accounts Payable &amp; Procurement (LPOs, Vendors, Utility Bills)</h2>
+
+<div class="card">
+  <h3>Add Vendor</h3>
+  <form method="post" action="{{ url_for('add_vendor') }}" class="form grid-row">
+    <label>Vendor Name <input type="text" name="name" required></label>
+    <label>Category <select name="category"><option>Supplier</option><option>Utility</option><option>Contractor</option></select></label>
+    <label>Phone <input type="text" name="phone"></label>
+    <label>TIN <input type="text" name="tin"></label>
+    <label>Contract Ref <input type="text" name="contract_ref"></label>
+    <button type="submit">Save Vendor</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Create Local Purchase Order (LPO)</h3>
+  <form method="post" action="{{ url_for('add_po') }}" class="form grid-row">
+    <label>Vendor
+      <select name="vendor_id" required>
+        {% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Description <input type="text" name="description" required placeholder="e.g. 100 bags of posho"></label>
+    <label>Amount (UGX) <input type="number" name="amount" min="1" required></label>
+    <label>LPO Number (optional) <input type="text" name="po_number" placeholder="LPO-2026-001"></label>
+    <button type="submit">Approve LPO</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Record Supplier / Utility Invoice (Duplicate Check Active)</h3>
+  <form method="post" action="{{ url_for('add_supplier_bill') }}" class="form grid-row">
+    <label>Vendor
+      <select name="vendor_id" required>
+        {% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Linked LPO
+      <select name="po_id">
+        <option value="">— None —</option>
+        {% for po in pos %}<option value="{{ po.id }}">{{ po.po_number }} ({{ po.vendor_name }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Invoice No <input type="text" name="invoice_no" required placeholder="INV-UTIL-01"></label>
+    <label>Category <select name="category"><option>Supplier Bill</option><option>Utility (Water/Power)</option><option>Contract</option></select></label>
+    <label>Amount (UGX) <input type="number" name="amount" min="1" required></label>
+    <label>Due Date <input type="date" name="due_date"></label>
+    <button type="submit">Record Bill</button>
+  </form>
+</div>
+
+<h3>Purchase Orders ({{ pos|length }})</h3>
+<table>
+  <thead><tr><th>LPO No</th><th>Vendor</th><th>Description</th><th class="num">Amount</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for p in pos %}
+    <tr>
+      <td><code>{{ p.po_number }}</code></td>
+      <td>{{ p.vendor_name }}</td>
+      <td>{{ p.description }}</td>
+      <td class="num">{{ p.amount | ugx }}</td>
+      <td><span class="tag">{{ p.status }}</span></td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">No LPOs yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h3>Supplier Invoices &amp; Utility Bills ({{ bills|length }})</h3>
+<table>
+  <thead><tr><th>Invoice No</th><th>Vendor</th><th>LPO</th><th>Category</th><th class="num">Amount</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>
+    {% for b in bills %}
+    <tr>
+      <td><code>{{ b.invoice_no }}</code></td>
+      <td>{{ b.vendor_name }}</td>
+      <td>{{ b.po_number or "—" }}</td>
+      <td>{{ b.category }}</td>
+      <td class="num"><strong>{{ b.amount | ugx }}</strong></td>
+      <td>{% if b.status == 'Paid' %}<span class="tag success">Paid</span>{% else %}<span class="tag overdue">Unpaid</span>{% endif %}</td>
+      <td>
+        {% if b.status != 'Paid' %}
+        <form method="post" action="{{ url_for('pay_supplier_bill', bill_id=b.id) }}">
+          <input type="hidden" name="payment_ref" value="EFT-{{ b.id }}">
+          <button type="submit" class="btn-small">Mark Paid</button>
+        </form>
+        {% else %}{{ b.paid_date }}{% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="empty">No bills recorded yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

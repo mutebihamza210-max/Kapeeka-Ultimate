@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Payment Gateway Integration (MTN MoMo, Airtel Money, Bank, Card)</h2>
+
+<div class="card">
+  <h3>Simulate Gateway Webhook Payment (Auto-Reconcile)</h3>
+  <form method="post" action="{{ url_for('simulate_gateway_payment') }}" class="form grid-row">
+    <label>Provider
+      <select name="provider">
+        <option>MTN MoMo</option>
+        <option>Airtel Money</option>
+        <option>Bank Transfer</option>
+        <option>Card</option>
+      </select>
+    </label>
+    <label>Student Reg No
+      <input type="text" name="student_reg_no" placeholder="KHS/2026/001" required>
+    </label>
+    <label>Amount (UGX)
+      <input type="number" name="amount" min="1" required placeholder="300000">
+    </label>
+    <label>Term
+      <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+    </label>
+    <label>Tx Ref / Receipt
+      <input type="text" name="tx_ref" placeholder="MOMO-998877">
+    </label>
+    <button type="submit">Send Webhook &amp; Reconcile</button>
+  </form>
+  <p class="muted" style="margin-top:8px;">
+    External endpoint: <code>POST /api/gateway/webhook</code> with header <code>X-Signature: HMAC_SHA256(body)</code>.
+  </p>
+</div>
+
+<h3>Gateway Transactions ({{ txs|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Date</th><th>Provider</th><th>Tx Ref</th><th>Reg No</th><th class="num">Amount</th><th>Status</th><th>Payment ID</th></tr>
+    </thead>
+    <tbody>
+      {% for t in txs %}
+      <tr>
+        <td>{{ t.created_at }}</td>
+        <td><span class="tag">{{ t.provider }}</span></td>
+        <td><code>{{ t.tx_ref }}</code></td>
+        <td>{{ t.student_reg_no or "—" }}</td>
+        <td class="num"><strong>{{ t.amount | ugx }}</strong></td>
+        <td>
+          {% if t.status == 'Reconciled' %}<span class="tag success">Reconciled</span>
+          {% elif t.status == 'Failed' %}<span class="tag overdue">Failed</span>
+          {% else %}<span class="tag pending">{{ t.status }}</span>{% endif %}
+        </td>
+        <td>{{ t.reconciled_payment_id or "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty">No gateway transactions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

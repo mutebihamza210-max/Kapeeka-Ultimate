@@ -3,19 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ school_name }} — Finance{% endblock %}</title>
+  <title>{% block title %}{{ school_name }} — Finance ERP{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 </head>
 <body>
   <header>
     <div>
-      <h1>{{ school_name }} — Financial System</h1>
-      <p class="muted" style="margin:2px 0 0;">"{{ school_motto }}"</p>
+      <h1>{{ school_name }} — Finance ERP</h1>
+      <p class="muted" style="margin:2px 0 0;font-size:12px;">"{{ school_motto }}" · Logged in as <strong>{{ current_user }}</strong> ({{ current_role }})</p>
     </div>
     <nav>
       {% if session.get('user_id') %}
-        <a href="{{ url_for('dashboard') }}">Students &amp; Fees</a>
-        <a href="{{ url_for('class_fees') }}">Class Fees</a>
+        <a href="{{ url_for('dashboard') }}">Fee Ledger</a>
+        <a href="{{ url_for('billing') }}">Invoicing &amp; Plans</a>
+        <a href="{{ url_for('gateways') }}">Gateways</a>
+        <a href="{{ url_for('payroll') }}">Payroll &amp; HR</a>
+        <a href="{{ url_for('procurement') }}">AP &amp; LPOs</a>
+        <a href="{{ url_for('inventory') }}">Inventory &amp; Assets</a>
+        <a href="{{ url_for('approvals') }}">Approvals</a>
+        <a href="{{ url_for('internal_controls') }}">Audit &amp; Backups</a>
+        <a href="{{ url_for('class_fees') }}">Fee Structures</a>
         <a href="{{ url_for('defaulters') }}">Defaulters</a>
         <form method="post" action="{{ url_for('logout') }}" style="display:inline">
           <button type="submit" class="danger">Logout ({{ session.username }})</button>
@@ -23,13 +31,18 @@
       {% endif %}
     </nav>
   </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <main>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
-        <p class="flash {{ category }}">{{ message }}</p>
+        <div class="flash {{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+
+  <script src="{{ url_for('static', filename='ui.js') }}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

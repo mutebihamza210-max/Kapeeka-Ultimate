@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Inventory (Consumables) &amp; Fixed Asset Management</h2>
+
+<div class="card">
+  <h3>Add Inventory Item (Food, Stationery, Lab Supplies)</h3>
+  <form method="post" action="{{ url_for('add_inventory_item') }}" class="form grid-row">
+    <label>Item Code <input type="text" name="item_code" placeholder="FOOD-001" required></label>
+    <label>Name <input type="text" name="name" placeholder="Maize Flour" required></label>
+    <label>Category
+      <select name="category">
+        <option>Food</option>
+        <option>Stationery</option>
+        <option>Lab Supplies</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label>Unit <input type="text" name="unit" value="Kg"></label>
+    <label>Opening Qty <input type="number" name="quantity" value="0" min="0"></label>
+    <label>Reorder Level <input type="number" name="reorder_level" value="10" min="0"></label>
+    <label>Unit Cost (UGX) <input type="number" name="unit_cost" value="0" min="0"></label>
+    <button type="submit">Save Item</button>
+  </form>
+</div>
+
+<h3>Stock Levels ({{ items|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Code</th><th>Item</th><th>Category</th><th class="num">Qty</th><th>Unit</th><th class="num">Reorder</th><th>Stock Move</th></tr>
+    </thead>
+    <tbody>
+      {% for it in items %}
+      <tr>
+        <td><code>{{ it.item_code }}</code></td>
+        <td><strong>{{ it.name }}</strong></td>
+        <td>{{ it.category }}</td>
+        <td class="num">{{ it.quantity }}</td>
+        <td>{{ it.unit }}</td>
+        <td class="num">
+          {% if it.quantity <= it.reorder_level %}
+            <span class="tag overdue">LOW ({{ it.reorder_level }})</span>
+          {% else %}
+            {{ it.reorder_level }}
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('stock_movement') }}" style="display:flex;gap:4px;">
+            <input type="hidden" name="item_id" value="{{ it.id }}">
+            <select name="movement_type"><option value="IN">IN</option><option value="OUT">OUT</option></select>
+            <input type="number" name="quantity" min="1" value="1" style="width:60px;">
+            <input type="text" name="reference" placeholder="Ref" style="width:80px;">
+            <button type="submit" class="btn-small">Post</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty">No inventory items yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h3>Recent Stock Movements ({{ movements|length }})</h3>
+{% if movements %}
+<table>
+  <thead><tr><th>Date</th><th>Item</th><th>Type</th><th class="num">Qty</th><th>Reference</th><th>Recorded By</th></tr></thead>
+  <tbody>
+    {% for m in movements %}
+    <tr>
+      <td>{{ m.created_at }}</td>
+      <td>{{ m.item_name }}</td>
+      <td><span class="tag {% if m.movement_type == 'IN' %}success{% else %}pending{% endif %}">{{ m.movement_type }}</span></td>
+      <td class="num">{{ m.quantity }} {{ m.unit }}</td>
+      <td>{{ m.reference or "—" }}</td>
+      <td>{{ m.recorded_by }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No stock movements recorded yet.</p>
+{% endif %}
+
+<div class="card" style="margin-top:20px;">
+  <h3>Register Fixed Asset (Bus, Computer, Building)</h3>
+  <form method="post" action="{{ url_for('add_fixed_asset') }}" class="form grid-row">
+    <label>Asset Tag <input type="text" name="asset_tag" placeholder="BUS-001"></label>
+    <label>Name <input type="text" name="name" placeholder="School Coaster Bus" required></label>
+    <label>Category
+      <select name="category">
+        <option>Bus / Vehicle</option>
+        <option>Computer / ICT</option>
+        <option>Building</option>
+        <option>Furniture</option>
+      </select>
+    </label>
+    <label>Purchase Date <input type="date" name="purchase_date"></label>
+    <label>Purchase Cost (UGX) <input type="number" name="purchase_cost" min="1" required></label>
+    <label>Salvage Value <input type="number" name="salvage_value" value="0"></label>
+    <label>Useful Life (Years) <input type="number" name="useful_life_years" value="5" min="1"></label>
+    <button type="submit">Save Asset</button>
+  </form>
+</div>
+
+<h3>Fixed Assets &amp; Straight-Line Depreciation ({{ assets|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Tag</th><th>Asset</th><th>Category</th>
+        <th class="num">Cost</th><th class="num">Salvage</th><th class="num">Life</th>
+        <th class="num">Annual Dep.</th><th class="num">Accum Dep.</th><th class="num">Book Value</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assets %}
+      <tr>
+        <td><code>{{ a.asset_tag }}</code></td>
+        <td><strong>{{ a.name }}</strong></td>
+        <td>{{ a.category }}</td>
+        <td class="num">{{ a.purchase_cost | ugx }}</td>
+        <td class="num">{{ a.salvage_value | ugx }}</td>
+        <td class="num">{{ a.useful_life_years }} yrs</td>
+        <td class="num">{{ a.annual_dep | ugx }}</td>
+        <td class="num">{{ a.accum_dep | ugx }}</td>
+        <td class="num"><strong>{{ a.book_value | ugx }}</strong></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="empty">No fixed assets registered yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

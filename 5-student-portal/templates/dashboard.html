@@ -1,77 +1,83 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="student-banner">
+<div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
   {% if student.photo_filename %}
-    <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}" alt="Photo" class="student-photo">
+    <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}"
+         style="width:60px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;">
   {% endif %}
-  <div>
+  <div style="flex:1;">
     <h2 style="margin:0;">{{ student.full_name }}</h2>
-    <p class="muted" style="margin:4px 0 0;">
-      Reg No: <code>{{ student.reg_no }}</code> ·
-      Class: <strong>{{ student.class_name }} ({{ student.stream }})</strong> ·
-      {{ student.student_type }}
+    <p class="muted" style="margin:3px 0 0;">
+      <code>{{ student.reg_no }}</code> · <strong>{{ student.level }}</strong> · {{ student.class_name }} ({{ student.stream }}) · <span class="tag">{{ student.residence }}</span>
     </p>
   </div>
 </div>
 
-<section class="cards">
-  <div class="card"><h3>Total Fees ({{ current_term }})</h3><p>{{ fee.total_fees | ugx }}</p></div>
-  <div class="card income"><h3>Paid</h3><p>{{ fee.paid | ugx }}</p></div>
-  <div class="card {% if fee.balance > 0 %}expense{% else %}income{% endif %}">
-    <h3>Balance</h3><p>{{ fee.balance | ugx }}</p>
+{% set paid_pct = ((fee.paid / fee.total_fees * 100) | round(0) | int) if fee.total_fees > 0 else 0 %}
+<div class="card">
+  <h3>School Fees Clearance ({{ current_term }})</h3>
+  <div class="progress" style="margin:8px 0;" data-pct="{{ paid_pct }}">
+  <span class="{% if fee.cleared %}bg-success{% else %}bg-warn{% endif %}"></span>
+</div>
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;">
+    <span>Total: <strong>{{ fee.total_fees | ugx }}</strong></span>
+    <span>Paid: <strong style="color:var(--success);">{{ fee.paid | ugx }}</strong></span>
+    <span>Balance: <strong class="{% if fee.balance > 0 %}owed{% else %}cleared{% endif %}">{{ fee.balance | ugx }}</strong></span>
   </div>
-</section>
+  <p style="margin:10px 0 0;">
+    {% if fee.cleared %}
+      <span class="tag success">✅ CLEARED — Results Access Enabled</span>
+    {% else %}
+      <span class="tag overdue">🔒 OWING — Results Withheld</span>
+    {% endif %}
+  </p>
+</div>
 
-<p>
-  {% if fee.cleared %}
-    <span class="tag ongoing" style="font-size:14px;padding:6px 12px;">✅ Fees Cleared — Results Access Enabled</span>
-  {% elif fee.fee_set %}
-    <span class="tag newcomer" style="font-size:14px;padding:6px 12px;">❌ Owing {{ fee.balance | ugx }} — Results Withheld</span>
-  {% else %}
-    <span class="tag" style="font-size:14px;padding:6px 12px;">Fee structure not yet set by Bursar</span>
-  {% endif %}
-</p>
-
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
-  <a class="btn" href="{{ url_for('results') }}">View Results</a>
-  <a class="btn-small" href="{{ url_for('fees') }}">Fees Balance &amp; History</a>
-  <a class="btn-small" href="{{ url_for('timetable') }}">Exams &amp; Tests Timetable</a>
+<!-- Quick-Action Tiles -->
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+  <a class="card" href="{{ url_for('results') }}" style="text-decoration:none;">
+    <h3>Results</h3>
+    <p style="font-size:15px;font-weight:600;color:var(--primary);">View Report Card →</p>
+  </a>
+  <a class="card" href="{{ url_for('fees') }}" style="text-decoration:none;">
+    <h3>Fees</h3>
+    <p style="font-size:15px;font-weight:600;color:var(--primary);">Balance &amp; History →</p>
+  </a>
+  <a class="card" href="{{ url_for('timetable') }}" style="text-decoration:none;">
+    <h3>Timetable</h3>
+    <p style="font-size:15px;font-weight:600;color:var(--primary);">Exams &amp; Tests →</p>
+  </a>
 </div>
 
 {% if latest_report %}
-<h2>Latest Published Report ({{ latest_report.term }})</h2>
-<div class="card">
-  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
-    <div><strong>Total:</strong> {{ latest_report.total_marks }}</div>
-    <div><strong>Average:</strong> {{ latest_report.average_marks }}%</div>
-    <div><strong>Grade:</strong> <span class="tag">{{ latest_report.grade }}</span></div>
-    <div><strong>Aggregate:</strong> {{ latest_report.aggregate }}</div>
-    <div><strong>Position:</strong> {{ latest_report.position }} / {{ latest_report.out_of }}</div>
-    <a class="btn-small" href="{{ url_for('results', term=latest_report.term) }}">Open Full Report</a>
+<details class="card" open>
+  <summary style="cursor:pointer;font-weight:700;font-size:15px;">
+    Latest Published Report — {{ latest_report.term }} (Click to expand)
+  </summary>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;">
+    <div><h3>Total Marks</h3><p style="font-size:17px;">{{ latest_report.total_marks }}</p></div>
+    <div><h3>Average</h3><p style="font-size:17px;">{{ latest_report.average_marks }}%</p></div>
+    <div><h3>Grade</h3><p style="font-size:17px;"><span class="tag success">{{ latest_report.grade }}</span></p></div>
+    <div><h3>Position</h3><p style="font-size:17px;">{{ latest_report.position }} / {{ latest_report.out_of }}</p></div>
   </div>
-</div>
+  <p style="margin-top:10px;"><a class="btn-small" href="{{ url_for('results', term=latest_report.term) }}">Open Full Report Card</a></p>
+</details>
 {% endif %}
 
-<h2>Upcoming Exams &amp; Tests ({{ upcoming|length }})</h2>
+<h2>Upcoming Exams &amp; Tests</h2>
 {% if upcoming %}
-<div class="table-wrap">
-<table>
-  <tr><th>Date</th><th>Time</th><th>Type</th><th>Subject</th><th>Title</th><th>Venue</th></tr>
   {% for u in upcoming %}
-  <tr>
-    <td>{{ u.exam_date }}</td>
-    <td>{{ u.start_time }} – {{ u.end_time }}</td>
-    <td><span class="tag">{{ u.item_type }}</span></td>
-    <td>{{ u.subject }}</td>
-    <td>{{ u.title }}</td>
-    <td>{{ u.venue }}</td>
-  </tr>
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div>
+      <strong>{{ u.subject }} — {{ u.title }}</strong>
+      <div class="muted">{{ u.exam_date }} · {{ u.start_time }}–{{ u.end_time }} · {{ u.venue }}</div>
+    </div>
+    <span class="tag {% if u.item_type == 'exam' %}overdue{% else %}pending{% endif %}">{{ u.item_type|upper }}</span>
+  </div>
   {% endfor %}
-</table>
-</div>
 {% else %}
-<p class="empty">No upcoming exams or tests for your class yet.</p>
+<p class="empty">No upcoming exams or tests scheduled.</p>
 {% endif %}
 
 {% endblock %}

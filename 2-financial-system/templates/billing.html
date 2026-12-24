@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Student Billing, Invoicing &amp; Payment Plans</h2>
+
+<div class="card">
+  <h3>Generate / Update Termly Invoice</h3>
+  <form method="post" action="{{ url_for('generate_invoice') }}" class="form grid-row">
+    <label>Student
+      <select name="student_id" required>
+        {% for s in students %}
+          <option value="{{ s.id }}">{{ s.reg_no }} — {{ s.full_name }} ({{ s.level }} {{ s.residence }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Term
+      <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+    </label>
+    <label>Transport (UGX) <input type="number" name="transport" value="0" min="0"></label>
+    <label>Meals / Extra Boarding (UGX) <input type="number" name="boarding_meals" value="0" min="0"></label>
+    <label>Due Date <input type="date" name="due_date" value="{{ today }}"></label>
+    <button type="submit">Generate Invoice</button>
+  </form>
+</div>
+
+<h3>Generated Invoices ({{ invoices|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Invoice No</th><th>Student</th><th>Term</th><th class="num">Tuition</th>
+        <th class="num">Boarding/Meals</th><th class="num">Transport</th><th class="num">Uniform</th>
+        <th class="num">Total</th><th>Due</th><th>Status</th><th>Plan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in invoices %}
+      <tr>
+        <td><code>{{ i.invoice_no }}</code></td>
+        <td>{{ i.full_name }} ({{ i.reg_no }})</td>
+        <td>{{ i.term }}</td>
+        <td class="num">{{ i.tuition | ugx }}</td>
+        <td class="num">{{ i.boarding_meals | ugx }}</td>
+        <td class="num">{{ i.transport | ugx }}</td>
+        <td class="num">{{ i.uniform | ugx }}</td>
+        <td class="num"><strong>{{ i.total_amount | ugx }}</strong></td>
+        <td>{{ i.due_date or "—" }}</td>
+        <td><span class="tag pending">{{ i.status }}</span></td>
+        <td>
+          <form method="post" action="{{ url_for('create_payment_plan') }}" style="display:flex;gap:4px;">
+            <input type="hidden" name="invoice_id" value="{{ i.id }}">
+            <input type="number" name="total_installments" value="3" min="1" style="width:55px;padding:3px;">
+            <input type="date" name="next_due_date" style="padding:3px;">
+            <button type="submit" class="btn-small">Plan</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h3>Active Payment Plans ({{ plans|length }})</h3>
+{% if plans %}
+<table>
+  <thead><tr><th>Student</th><th>Invoice</th><th>Installments</th><th>Paid</th><th>Next Due</th><th>Notes</th></tr></thead>
+  <tbody>
+    {% for p in plans %}
+    <tr>
+      <td>{{ p.full_name }} ({{ p.reg_no }})</td>
+      <td><code>{{ p.invoice_no }}</code></td>
+      <td>{{ p.paid_installments }} / {{ p.total_installments }}</td>
+      <td>{{ p.next_due_date or "—" }}</td>
+      <td>{{ p.notes or "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">No payment plans yet.</p>{% endif %}
+{% endblock %}

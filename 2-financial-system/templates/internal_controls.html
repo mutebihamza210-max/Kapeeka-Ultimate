@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Internal Controls, Immutable Audit Trail &amp; Backups</h2>
+
+<div class="card">
+  <h3>Automated / Manual Backup</h3>
+  <p class="muted">
+    Current Cloud Sync Folder: <code>{{ cloud_dir or "Not configured (set CLOUD_BACKUP_DIR env var to OneDrive / Google Drive synced folder)" }}</code>
+  </p>
+  <form method="post" action="{{ url_for('run_backup') }}">
+    <button type="submit">Run Secure Zip Backup Now (DB + Student Photos)</button>
+  </form>
+  <p class="muted" style="margin-top:8px;">
+    The audit log is protected by SQLite triggers — UPDATE and DELETE are permanently blocked.
+  </p>
+</div>
+
+<h3>Backup History ({{ backups|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Date</th><th>File</th><th class="num">Size</th><th>Destination</th><th>SHA-256</th><th>By</th></tr>
+    </thead>
+    <tbody>
+      {% for b in backups %}
+      <tr>
+        <td>{{ b.created_at }}</td>
+        <td><code>{{ b.backup_file }}</code></td>
+        <td class="num">{{ b.size_bytes }} bytes</td>
+        <td>{{ b.destination }}</td>
+        <td><code>{{ b.sha256[:16] }}…</code></td>
+        <td>{{ b.created_by }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">No backups run yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h3>Receipt Void / Edit Snapshots ({{ snapshots|length }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>When</th><th>Payment ID</th><th>Action</th><th>Performed By</th></tr></thead>
+    <tbody>
+      {% for s in snapshots %}
+      <tr>
+        <td>{{ s.created_at }}</td>
+        <td>{{ s.payment_id }}</td>
+        <td><span class="tag pending">{{ s.action }}</span></td>
+        <td>{{ s.performed_by }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">No void/edit snapshots recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h3>Immutable Audit Log (Last 100 Actions)</h3>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>When</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>Details</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td>{{ l.id }}</td>
+        <td>{{ l.created_at }}</td>
+        <td><span class="tag">{{ l.action }}</span></td>
+        <td>{{ l.entity }}</td>
+        <td>{{ l.entity_id }}</td>
+        <td>{{ l.details or "" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">No audit entries yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

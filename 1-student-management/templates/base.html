@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ school_name }} — SMS{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 </head>
 <body>
   <header>
     <div>
       <h1>{{ school_name }} — Student Management</h1>
-      <p class="muted" style="margin:2px 0 0;">"{{ school_motto }}"</p>
+      <p class="muted" style="margin:2px 0 0;font-size:12px;">"{{ school_motto }}"</p>
     </div>
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}">Students</a>
-        <a href="{{ url_for('register_student') }}">+ Register Student</a>
+        <a href="{{ url_for('register_student') }}" class="btn-small">+ Register Student</a>
         <form method="post" action="{{ url_for('logout') }}" style="display:inline">
           <button type="submit" class="danger">Logout ({{ session.username }})</button>
         </form>
@@ -23,13 +24,31 @@
     </nav>
   </header>
 
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
   <main>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
-        <p class="flash {{ category }}">{{ message }}</p>
+        <div class="flash {{ category }}">{{ message }}</div>
       {% endfor %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+
+  <!-- Reusable Quick Profile Slide-Over Drawer -->
+  <aside class="drawer" id="studentDrawer">
+    <div class="drawer-header">
+      <h3>Student Profile</h3>
+      <button type="button" class="btn-small" onclick="closeDrawer('studentDrawer')">✕ Close</button>
+    </div>
+    <div class="drawer-body" id="studentDrawerBody">
+      <div class="skeleton" style="width:60%"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton" style="width:80%"></div>
+    </div>
+  </aside>
+
+  <script src="{{ url_for('static', filename='ui.js') }}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>
