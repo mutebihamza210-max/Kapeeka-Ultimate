@@ -48,7 +48,25 @@
     <h3>Timetable</h3>
     <p style="font-size:15px;font-weight:600;color:var(--primary);">Exams &amp; Tests →</p>
   </a>
+  <a class="card" href="{{ url_for('portal_features.assignments') }}" style="text-decoration:none;">
+    <h3>Assignments</h3>
+    <p style="font-size:15px;font-weight:600;color:var(--primary);">View &amp; submit work →</p>
+  </a>
+  <a class="card" href="{{ url_for('portal_features.announcements') }}" style="text-decoration:none;">
+    <h3>Announcements</h3>
+    <p style="font-size:15px;font-weight:600;color:var(--primary);">School updates →</p>
+  </a>
 </div>
+
+<h2>Today's Class Timetable</h2>
+{% if lesson_schedule %}
+  {% for lesson in lesson_schedule %}
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div><strong>{{ lesson.starts_at }}–{{ lesson.ends_at }} · {{ lesson.subject }}</strong><div class="muted">{{ lesson.teacher_name }}{% if lesson.venue %} · {{ lesson.venue }}{% endif %}</div></div>
+    <span class="tag">{{ lesson.term }} {{ lesson.academic_year }}</span>
+  </div>
+  {% endfor %}
+{% else %}<p class="empty">No class timetable entries for today.</p>{% endif %}
 
 {% if latest_report %}
 <details class="card" open>

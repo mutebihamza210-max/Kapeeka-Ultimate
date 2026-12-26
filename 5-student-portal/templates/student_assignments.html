@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}My Assignments{% endblock %}
+{% block content %}
+<h2>My Assignments</h2>
+<div class="table-wrap"><table><thead><tr><th>Assignment</th><th>Class / term</th><th>Deadline</th><th>Submission / grade</th><th></th></tr></thead><tbody>
+{% for assignment in assignments %}<tr>
+  <td><strong>{{ assignment.title }}</strong><p>{{ assignment.instructions }}</p><small>{{ assignment.subject }}</small></td>
+  <td>{{ assignment.class_name }} ({{ assignment.stream }}) · {{ assignment.term }}</td>
+  <td>{{ assignment.due_at or "No deadline" }}</td>
+  <td>{% if assignment.submission_id %}Submitted {{ assignment.submitted_at }}<br>{% if assignment.score is not none %}Score: {{ assignment.score }} / {{ assignment.max_score }}{% else %}Not yet graded{% endif %}<br>{{ assignment.feedback }}{% else %}Not submitted{% endif %}</td>
+  <td><a class="btn-small" href="{{ url_for('portal_features.submit_assignment', assignment_id=assignment.id) }}">Submit / update</a></td>
+</tr>{% else %}<tr><td colspan="5" class="empty">No assignments for your class.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

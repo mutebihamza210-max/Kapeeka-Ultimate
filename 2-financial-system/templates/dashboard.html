@@ -2,12 +2,28 @@
 {% block content %}
 
 <section class="kpi-grid">
-  <div class="card"><h3>Students</h3><p class="kpi-value">{{ summary.total_students }}</p></div>
+  <div class="card"><h3>Students in View</h3><p class="kpi-value">{{ summary.total_students }}</p></div>
   <div class="card"><h3>Expected Fees</h3><p class="kpi-value">{{ summary.total_expected | ugx }}</p></div>
   <div class="card income"><h3>Collected</h3><p class="kpi-value">{{ summary.total_collected | ugx }}</p></div>
   <div class="card expense"><h3>Outstanding</h3><p class="kpi-value">{{ summary.total_outstanding | ugx }}</p></div>
   <div class="card"><h3>Uniform Collected</h3><p class="kpi-value">{{ summary.uniform_collected | ugx }}</p></div>
 </section>
+
+<h2>School Enrollment</h2>
+<section class="kpi-grid">
+  <div class="card"><h3>Currently Enrolled</h3><p class="kpi-value">{{ student_monitoring.enrolled }}</p></div>
+  <div class="card"><h3>Male</h3><p class="kpi-value">{{ student_monitoring.male }}</p></div>
+  <div class="card"><h3>Female</h3><p class="kpi-value">{{ student_monitoring.female }}</p></div>
+  <div class="card"><h3>Gender Not Recorded</h3><p class="kpi-value">{{ student_monitoring.gender_unrecorded }}</p></div>
+  <div class="card"><h3>Christian</h3><p class="kpi-value">{{ student_monitoring.christian }}</p></div>
+  <div class="card"><h3>Muslim</h3><p class="kpi-value">{{ student_monitoring.muslim }}</p></div>
+  <div class="card"><h3>Religion Not Recorded</h3><p class="kpi-value">{{ student_monitoring.religion_unrecorded }}</p></div>
+  <div class="card">
+    <h3>New Students — {{ selected_term }}, {{ admission_year }}</h3>
+    <p class="kpi-value">{{ student_monitoring.newcomers_in_period }}</p>
+  </div>
+</section>
+<p class="muted">Enrollment and demographic figures are school-wide and include active students only. New-student counts use the recorded admission term and year; older records are not inferred.</p>
 
 <div class="toolbar" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end;">
   <h2>Student Fee Ledger — {{ selected_term }}</h2>
@@ -16,6 +32,13 @@
       <select name="term">
         {% for t in ["Term 1","Term 2","Term 3"] %}
           <option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>New-student year
+      <select name="admission_year">
+        {% for y in admission_years %}
+          <option value="{{ y }}" {% if y == admission_year %}selected{% endif %}>{{ y }}</option>
         {% endfor %}
       </select>
     </label>

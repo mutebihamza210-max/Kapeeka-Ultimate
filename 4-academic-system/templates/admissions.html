@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Admissions{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h2>Admissions &amp; Enrollment</h2>
+  <a class="btn-small" href="{{ url_for('academic_features.apply_admission') }}">Enter an application</a>
+</div>
+<p>Share the <a href="{{ url_for('academic_features.apply_admission', _external=True) }}">public application form</a> with families. Accepted applicants are created in the shared student register.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Application</th><th>Applicant</th><th>Requested intake</th><th>Status</th><th>Documents</th><th></th></tr></thead>
+  <tbody>{% for application in applications %}
+    <tr>
+      <td><code>{{ application.application_no }}</code><br><small>{{ application.submitted_at }}</small></td>
+      <td>{{ application.applicant_name }}</td>
+      <td>{{ application.requested_class }} ({{ application.requested_stream }})<br>{{ application.admission_term }}, {{ application.admission_year }}</td>
+      <td>{{ application.application_status }}</td>
+      <td>{{ application.document_count }}</td>
+      <td><a href="{{ url_for('academic_features.review_admission', application_id=application.id) }}">Review</a></td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="empty">No applications have been submitted.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

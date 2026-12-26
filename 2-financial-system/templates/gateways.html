@@ -3,6 +3,7 @@
 <h2>Payment Gateway Integration (MTN MoMo, Airtel Money, Bank, Card)</h2>
 
 <div class="card">
+  <p class="muted"><strong>Test mode:</strong> the form below simulates a signed webhook; it does not connect to a live payment provider. Configure your own <code>GATEWAY_SECRET</code> before accepting signed callbacks. Never place merchant credentials in source files.</p>
   <h3>Simulate Gateway Webhook Payment (Auto-Reconcile)</h3>
   <form method="post" action="{{ url_for('simulate_gateway_payment') }}" class="form grid-row">
     <label>Provider

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Submit Assignment{% endblock %}
+{% block content %}
+<h2>{{ assignment.title }}</h2>
+<div class="card"><p>{{ assignment.class_name }} ({{ assignment.stream }}) · {{ assignment.subject }} · {{ assignment.term }}</p><p>{{ assignment.instructions }}</p><p>Due: {{ assignment.due_at or "No deadline" }} · Maximum score: {{ assignment.max_score }}</p></div>
+<form method="post" enctype="multipart/form-data" class="card form">
+  {% if assignment.submission_type in ["text", "text_or_file"] %}
+  <label>Written answer <textarea name="answer_text" rows="12">{{ existing.answer_text if existing else "" }}</textarea></label>
+  {% endif %}
+  {% if assignment.submission_type in ["file", "text_or_file"] %}
+  <label>Document (PDF, Word, JPG, or PNG; 10 MB max)
+    <input type="file" name="document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+    {% if existing and existing.original_name %}<small>Current file: {{ existing.original_name }} (leave empty to keep it).</small>{% endif %}
+  </label>
+  {% endif %}
+  <button type="submit">Submit assignment</button>
+</form>
+{% endblock %}

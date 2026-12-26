@@ -4,27 +4,40 @@ from flask import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
-import sqlite3
 import os
 import json
 import hmac
 import hashlib
 import zipfile
+import tempfile
 from datetime import date, datetime
+from db_pg import get_db, IntegrityError
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "finance-bursar-secret-key")
+master_secret = os.environ.get("SECRET_KEY")
+if master_secret:
+    app.secret_key = hmac.new(
+        master_secret.encode("utf-8"), b"kapeeka-finance",
+        hashlib.sha256,
+    ).digest()
+else:
+    app.secret_key = os.urandom(32)
+    app.logger.warning("SECRET_KEY is unset; Finance sessions reset on restart.")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DB_PATH = os.path.join(ROOT_DIR, "kapeeka.db")
 PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 BACKUP_DIR = os.path.join(ROOT_DIR, "backups")
 os.makedirs(BACKUP_DIR, exist_ok=True)
 
 SCHOOL_NAME = "Kapeeka High School"
 SCHOOL_MOTTO = "We Embrace Victory"
-GATEWAY_SECRET = os.environ.get("GATEWAY_SECRET", "kapeeka-momo-secret-2026")
+GATEWAY_SECRET = os.environ.get("GATEWAY_SECRET", "")
 CLOUD_BACKUP_DIR = os.environ.get("CLOUD_BACKUP_DIR", "")  # e.g. OneDrive/Google Drive synced folder
 
 
@@ -43,18 +56,47 @@ def ugx_filter(value):
     return f"UGX {int(value or 0):,}"
 
 
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
-
-
 def log_audit(conn, action, entity, entity_id, details=""):
     conn.execute(
         "INSERT INTO audit_log (action, entity, entity_id, details) VALUES (?, ?, ?, ?)",
         (action, entity, entity_id, details),
     )
+
+
+def recalculate_payment_plan_progress(conn, student_id, term):
+    plans = conn.execute(
+        """
+        SELECT p.id, p.total_installments, i.total_amount
+        FROM payment_plans p
+        JOIN invoices i ON i.id = p.invoice_id
+        WHERE p.student_id = ? AND i.term = ?
+        """,
+        (student_id, term),
+    ).fetchall()
+    if not plans:
+        return
+    paid = conn.execute(
+        """
+        SELECT COALESCE(SUM(amount), 0) AS total_paid
+        FROM fee_payments
+        WHERE student_id = ? AND term = ? AND COALESCE(voided, 0) = 0
+          AND COALESCE(fee_category, 'School Fees') IN ('School Fees','Uniform')
+        """,
+        (student_id, term),
+    ).fetchone()["total_paid"]
+    for plan in plans:
+        invoice_total = plan["total_amount"]
+        if invoice_total > 0:
+            completed = min(
+                plan["total_installments"],
+                paid * plan["total_installments"] // invoice_total,
+            )
+        else:
+            completed = 0
+        conn.execute(
+            "UPDATE payment_plans SET paid_installments = ? WHERE id = ?",
+            (completed, plan["id"]),
+        )
 
 
 # ---------------- RBAC & Segregation Helpers ----------------
@@ -196,7 +238,7 @@ def create_approval_request(conn, req_type, ref_id, ref_no, description, amount,
         INSERT INTO approval_requests
             (request_type, reference_id, reference_no, description, amount,
              requested_by, requested_role, requires_level2)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
     """, (req_type, ref_id, ref_no, description, amount, requested_by, requested_role, requires_level2))
     log_audit(conn, "REQUEST_APPROVAL", req_type, cur.lastrowid,
               f"{ref_no} UGX {amount} by {requested_by} (level2={requires_level2})")
@@ -253,6 +295,12 @@ def serve_photo(filename):
 def dashboard():
     conn = get_db()
     term = request.args.get("term", "Term 1").strip() or "Term 1"
+    try:
+        admission_year = int(request.args.get("admission_year", date.today().year))
+    except ValueError:
+        admission_year = date.today().year
+    if admission_year < 2000 or admission_year > 2100:
+        admission_year = date.today().year
     class_filter = request.args.get("class", "").strip()
     level_filter = request.args.get("level", "").strip()
     res_filter = request.args.get("residence", "").strip()
@@ -298,6 +346,33 @@ def dashboard():
     pending_approvals = conn.execute(
         "SELECT COUNT(*) FROM approval_requests WHERE status IN ('Pending','Approved_Level1')"
     ).fetchone()[0]
+    student_monitoring = conn.execute("""
+        SELECT COUNT(*) FILTER (WHERE status = 'Active') AS enrolled,
+               COUNT(*) FILTER (WHERE status = 'Active' AND gender = 'Male') AS male,
+               COUNT(*) FILTER (WHERE status = 'Active' AND gender = 'Female') AS female,
+               COUNT(*) FILTER (
+                   WHERE status = 'Active' AND COALESCE(gender, '') NOT IN ('Male', 'Female')
+               ) AS gender_unrecorded,
+               COUNT(*) FILTER (WHERE status = 'Active' AND religion = 'Christian') AS christian,
+               COUNT(*) FILTER (WHERE status = 'Active' AND religion = 'Muslim') AS muslim,
+               COUNT(*) FILTER (
+                   WHERE status = 'Active' AND COALESCE(religion, '') NOT IN ('Christian', 'Muslim')
+               ) AS religion_unrecorded
+        FROM students
+    """).fetchone()
+    student_monitoring["newcomers_in_period"] = conn.execute(
+        "SELECT COUNT(*) FROM students "
+        "WHERE admission_term = ? AND admission_year = ?",
+        (term, admission_year),
+    ).fetchone()[0]
+    year_rows = conn.execute(
+        "SELECT DISTINCT admission_year FROM students "
+        "WHERE admission_year IS NOT NULL ORDER BY admission_year DESC"
+    ).fetchall()
+    admission_years = sorted(
+        {date.today().year, *(row["admission_year"] for row in year_rows)},
+        reverse=True,
+    )
     classes = [r["class_name"] for r in conn.execute("SELECT DISTINCT class_name FROM students ORDER BY class_name").fetchall()]
     summary = {
         "term": term, "total_students": len(students),
@@ -308,6 +383,8 @@ def dashboard():
     }
     conn.close()
     return render_template("dashboard.html", rows=rows, summary=summary, classes=classes,
+                           student_monitoring=student_monitoring,
+                           admission_year=admission_year, admission_years=admission_years,
                            selected_term=term, class_filter=class_filter, level_filter=level_filter,
                            res_filter=res_filter, type_filter=type_filter, status_filter=status_filter)
 
@@ -373,6 +450,7 @@ def generate_invoice():
               struct["requirements"], struct["medical"], struct["practical"], uniform_fee, total, due_date))
         flash(f"Invoice {inv_no} generated for {student['full_name']} (Total: UGX {total:,}).", "success")
 
+    recalculate_payment_plan_progress(conn, student_id, term)
     conn.commit()
     conn.close()
     return redirect(url_for("billing"))
@@ -382,9 +460,23 @@ def generate_invoice():
 @require_perm("billing")
 def create_payment_plan():
     invoice_id = request.form.get("invoice_id", "").strip()
-    installments = int(request.form.get("total_installments") or 3)
+    installments_raw = request.form.get("total_installments", "3").strip()
     next_due = request.form.get("next_due_date", "")
     notes = request.form.get("notes", "").strip()
+    try:
+        installments = int(installments_raw)
+    except ValueError:
+        flash("Installment count must be a positive whole number.", "error")
+        return redirect(url_for("billing"))
+    if installments < 1 or not invoice_id.isdigit():
+        flash("Choose an invoice and enter a positive installment count.", "error")
+        return redirect(url_for("billing"))
+    if next_due:
+        try:
+            date.fromisoformat(next_due)
+        except ValueError:
+            flash("Choose a valid next installment due date.", "error")
+            return redirect(url_for("billing"))
 
     conn = get_db()
     inv = conn.execute("SELECT * FROM invoices WHERE id=?", (invoice_id,)).fetchone()
@@ -393,13 +485,33 @@ def create_payment_plan():
         flash("Invoice not found.", "error")
         return redirect(url_for("billing"))
 
-    conn.execute("""
-        INSERT INTO payment_plans (student_id, invoice_id, total_installments, next_due_date, notes)
-        VALUES (?, ?, ?, ?, ?)
-    """, (inv["student_id"], invoice_id, installments, next_due, notes))
+    plan = conn.execute(
+        "SELECT id, paid_installments FROM payment_plans WHERE invoice_id = ? "
+        "ORDER BY id DESC LIMIT 1",
+        (invoice_id,),
+    ).fetchone()
+    if plan and installments < plan["paid_installments"]:
+        conn.close()
+        flash("Installment count cannot be lower than installments already paid.", "error")
+        return redirect(url_for("billing"))
+    if plan:
+        conn.execute(
+            """
+            UPDATE payment_plans
+            SET total_installments = ?, next_due_date = ?, notes = ?
+            WHERE id = ?
+            """,
+            (installments, next_due, notes, plan["id"]),
+        )
+    else:
+        conn.execute("""
+            INSERT INTO payment_plans (student_id, invoice_id, total_installments, next_due_date, notes)
+            VALUES (?, ?, ?, ?, ?)
+        """, (inv["student_id"], invoice_id, installments, next_due, notes))
+    recalculate_payment_plan_progress(conn, inv["student_id"], inv["term"])
     conn.commit()
     conn.close()
-    flash(f"Payment plan created ({installments} installments).", "success")
+    flash(f"Payment plan saved ({installments} installments).", "success")
     return redirect(url_for("billing"))
 
 
@@ -416,24 +528,41 @@ def gateways():
 
 @app.route("/api/gateway/webhook", methods=["POST"])
 def gateway_webhook():
+    if not GATEWAY_SECRET:
+        return jsonify({"error": "Gateway webhook is not configured"}), 503
     raw = request.get_data()
     sig = request.headers.get("X-Signature", "")
     expected = hmac.new(GATEWAY_SECRET.encode(), raw, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(sig, expected):
         return jsonify({"error": "Invalid signature"}), 401
 
-    data = request.get_json(silent=True) or {}
-    provider = data.get("provider", "MTN MoMo")
-    tx_ref = (data.get("tx_ref") or data.get("receipt_no") or "").strip()
-    reg_no = (data.get("student_reg_no") or "").strip().upper()
-    amount = int(data.get("amount") or 0)
-    term = (data.get("term") or "Term 1").strip()
-    category = (data.get("fee_category") or "School Fees").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Expected a JSON object"}), 400
+    provider = str(data.get("provider") or "MTN MoMo").strip()
+    tx_ref = str(data.get("tx_ref") or data.get("receipt_no") or "").strip()
+    reg_no = str(data.get("student_reg_no") or "").strip().upper()
+    try:
+        raw_amount = data.get("amount")
+        if isinstance(raw_amount, bool):
+            raise ValueError
+        amount = int(raw_amount)
+    except (TypeError, ValueError):
+        return jsonify({"error": "amount must be a positive whole number"}), 400
+    term = str(data.get("term") or "Term 1").strip()
+    category = str(data.get("fee_category") or "School Fees").strip()
 
-    if not tx_ref or not reg_no or amount <= 0:
-        return jsonify({"error": "tx_ref, student_reg_no, positive amount required"}), 400
+    if (
+        not tx_ref or len(tx_ref) > 128 or not reg_no or len(reg_no) > 80
+        or amount <= 0 or not provider or len(provider) > 80
+        or term not in {"Term 1", "Term 2", "Term 3"}
+        or category not in {"School Fees", "Uniform"}
+    ):
+        return jsonify({"error": "Provide a valid reference, student, provider, term, category, and positive amount"}), 400
 
     conn = get_db()
+    lock_key = int.from_bytes(hashlib.sha256(tx_ref.encode("utf-8")).digest()[:4], "big", signed=True)
+    conn.execute("SELECT pg_advisory_xact_lock(61002, ?)", (lock_key,))
     dup = conn.execute("SELECT id FROM gateway_transactions WHERE tx_ref=?", (tx_ref,)).fetchone()
     if dup:
         conn.close()
@@ -451,9 +580,10 @@ def gateway_webhook():
 
     cur = conn.execute("""
         INSERT INTO fee_payments (student_id, amount, date, term, method, receipt_no, recorded_by, fee_category, voided)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0) RETURNING id
     """, (student["id"], amount, date.today().isoformat(), term, provider, tx_ref, f"Gateway:{provider}", category))
     pay_id = cur.lastrowid
+    recalculate_payment_plan_progress(conn, student["id"], term)
 
     conn.execute("""
         INSERT INTO gateway_transactions (provider, tx_ref, student_reg_no, amount, status, reconciled_payment_id, raw_payload)
@@ -468,10 +598,20 @@ def gateway_webhook():
 @app.route("/gateways/simulate", methods=["POST"])
 @require_perm("reconcile_gateway")
 def simulate_gateway_payment():
+    if not GATEWAY_SECRET:
+        flash("Configure GATEWAY_SECRET before simulating or accepting gateway payments.", "error")
+        return redirect(url_for("gateways"))
     provider = request.form.get("provider", "MTN MoMo")
     reg_no = request.form.get("student_reg_no", "").strip().upper()
-    amount = int(request.form.get("amount") or 0)
-    term = request.form.get("term", "Term 1")
+    try:
+        amount = int(request.form.get("amount") or 0)
+    except ValueError:
+        flash("Payment amount must be a positive whole number.", "error")
+        return redirect(url_for("gateways"))
+    term = request.form.get("term", "Term 1").strip()
+    if amount <= 0 or term not in {"Term 1", "Term 2", "Term 3"} or not reg_no:
+        flash("Enter a student, positive amount, and valid term.", "error")
+        return redirect(url_for("gateways"))
     tx_ref = request.form.get("tx_ref") or f"TX-{datetime.now().strftime('%H%M%S')}"
 
     payload = {"provider": provider, "tx_ref": tx_ref, "student_reg_no": reg_no,
@@ -533,7 +673,7 @@ def add_hr_staff():
         """, (staff_no, full_name, role, basic, allowances, overtime_rate, bank_momo, nssf_number, tin_number))
         conn.commit()
         flash(f"Staff {full_name} added to HR.", "success")
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         flash(f"Staff No {staff_no} already exists.", "error")
     conn.close()
     return redirect(url_for("payroll"))
@@ -549,7 +689,7 @@ def run_payroll():
         run_id = run["id"]
     else:
         cur = conn.execute(
-            "INSERT INTO payroll_runs (month_year, processed_by, approval_status) VALUES (?, ?, 'Pending Approval')",
+            "INSERT INTO payroll_runs (month_year, processed_by, approval_status) VALUES (?, ?, 'Pending Approval') RETURNING id",
             (month_year, session.get("full_name", "Bursar"))
         )
         run_id = cur.lastrowid
@@ -654,7 +794,7 @@ def add_po():
     conn = get_db()
     cur = conn.execute("""
         INSERT INTO purchase_orders (po_number, vendor_id, description, amount, requested_by, approved_by, approval_status)
-        VALUES (?, ?, ?, ?, ?, ?, 'Pending Approval')
+        VALUES (?, ?, ?, ?, ?, ?, 'Pending Approval') RETURNING id
     """, (po_no, vendor_id, description, amount, session.get("full_name", "Bursar"), "Pending"))
     po_id = cur.lastrowid
     create_approval_request(
@@ -685,7 +825,7 @@ def add_supplier_bill():
     try:
         cur = conn.execute("""
             INSERT INTO supplier_invoices (invoice_no, vendor_id, po_id, category, amount, due_date, approval_status)
-            VALUES (?, ?, ?, ?, ?, ?, 'Pending Approval')
+            VALUES (?, ?, ?, ?, ?, ?, 'Pending Approval') RETURNING id
         """, (invoice_no, vendor_id, po_id, category, amount, due_date))
         bill_id = cur.lastrowid
         create_approval_request(
@@ -694,7 +834,7 @@ def add_supplier_bill():
         )
         conn.commit()
         flash(f"Supplier bill {invoice_no} recorded and sent for approval (Duplicate protection active).", "success")
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         flash(f"DUPLICATE BLOCKED: Invoice {invoice_no} for this vendor already exists.", "error")
     conn.close()
     return redirect(url_for("procurement"))
@@ -763,7 +903,7 @@ def add_inventory_item():
         """, (code, name, category, unit, qty, reorder, cost))
         conn.commit()
         flash(f"Item {name} added to inventory.", "success")
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         flash("Item code already exists.", "error")
     conn.close()
     return redirect(url_for("inventory"))
@@ -823,7 +963,7 @@ def add_fixed_asset():
         """, (tag, name, category, pdate, cost, salvage, life))
         conn.commit()
         flash(f"Fixed Asset {name} ({tag}) registered.", "success")
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         flash("Asset tag already exists.", "error")
     conn.close()
     return redirect(url_for("inventory"))
@@ -949,6 +1089,7 @@ def _apply_approval_effect(conn, req):
                 WHERE id=?
             """, (req["description"], req["requested_by"], datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                   req["level2_by"] or req["level1_by"], ref_id))
+            recalculate_payment_plan_progress(conn, p["student_id"], p["term"])
 
 
 @app.route("/internal-controls")
@@ -1016,11 +1157,12 @@ def record_payment(student_id):
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
         """, (student_id, amount, pay_date, term, method, receipt_no,
               f"{session.get('full_name')} ({session.get('role')})", fee_category))
+        recalculate_payment_plan_progress(conn, student_id, term)
         log_audit(conn, "RECORD_PAYMENT", "fee_payment", student_id,
                   f"{student['reg_no']} UGX {amount} {fee_category} by {session.get('username')}")
         conn.commit()
         flash(f"{fee_category} payment of UGX {amount:,} saved.", "success")
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         flash("Receipt No already used.", "error")
     conn.close()
     return redirect(url_for("student_fees", student_id=student_id, term=term))
@@ -1157,13 +1299,22 @@ def api_fees_status(reg_no):
 @app.route("/backups/run", methods=["POST"])
 @require_perm("backups")
 def run_backup():
+    import sys
+
+    if ROOT_DIR not in sys.path:
+        sys.path.insert(0, ROOT_DIR)
+    from postgres_dump import dump_database
+
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     zip_name = f"kapeeka_backup_{timestamp}.zip"
     local_path = os.path.join(BACKUP_DIR, zip_name)
 
+    file_descriptor, dump_path = tempfile.mkstemp(suffix=".dump")
+    os.close(file_descriptor)
     try:
+        dump_database(dump_path)
         with zipfile.ZipFile(local_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.write(DB_PATH, arcname="kapeeka.db")
+            zf.write(dump_path, arcname="postgres.dump")
             if os.path.isdir(PHOTO_DIR):
                 for root, _, files in os.walk(PHOTO_DIR):
                     for f in files:
@@ -1194,9 +1345,48 @@ def run_backup():
         flash(f"Backup created: {zip_name} ({size:,} bytes) -> {dest}", "success")
     except Exception as e:
         flash(f"Backup failed: {e}", "error")
+    finally:
+        if os.path.exists(dump_path):
+            os.remove(dump_path)
 
     return redirect(url_for("internal_controls"))
 
+# ---------------- Assign School Pay Code ----------------
+
+@app.route("/student/<int:student_id>/pay-code", methods=["POST"])
+@require_perm("view_ledger")
+def assign_pay_code(student_id):
+    pay_code = request.form.get("pay_code", "").strip().upper()
+
+    conn = get_db()
+    student = conn.execute(
+        "SELECT * FROM students WHERE id = ?", (student_id,)
+    ).fetchone()
+
+    if not student:
+        conn.close()
+        flash("Student not found.", "error")
+        return redirect(url_for("dashboard"))
+
+    if not pay_code:
+        pay_code = "PAY-" + student["reg_no"].replace("/", "-")
+
+    try:
+        conn.execute(
+            "UPDATE students SET pay_code = ? WHERE id = ?",
+            (pay_code, student_id),
+        )
+        log_audit(
+            conn, "ASSIGN_PAY_CODE", "student", student_id,
+            f"{student['reg_no']} -> {pay_code} by {session.get('username')}"
+        )
+        conn.commit()
+        flash(f"School Pay Code for {student['full_name']} set to {pay_code}.", "success")
+    except Exception:
+        flash("That Pay Code is already assigned to another student.", "error")
+
+    conn.close()
+    return redirect(request.referrer or url_for("dashboard"))
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

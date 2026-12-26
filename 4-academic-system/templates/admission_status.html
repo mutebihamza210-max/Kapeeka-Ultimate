@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Application Status{% endblock %}
+{% block content %}
+<h2>Check admission application</h2>
+<form method="post" class="card form">
+  <label>Application number <input name="application_no" required></label>
+  <label>Access code <input name="access_code" required autocomplete="off"></label>
+  <button type="submit">Check status</button>
+</form>
+{% if application %}
+<div class="card">
+  <h3>{{ application.application_no }}</h3>
+  <p>Status: <strong>{{ application.application_status }}</strong></p>
+  {% if application.reviewer_notes %}<p>School message: {{ application.reviewer_notes }}</p>{% endif %}
+  <p class="muted">Submitted {{ application.submitted_at }}</p>
+</div>
+{% endif %}
+{% endblock %}

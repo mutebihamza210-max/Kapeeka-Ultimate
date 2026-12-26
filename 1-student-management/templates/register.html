@@ -17,6 +17,13 @@
         <option>Female</option>
       </select>
     </label>
+    <label>Religion (optional)
+      <select name="religion">
+        <option value="">Not recorded</option>
+        <option value="Christian">Christian</option>
+        <option value="Muslim">Muslim</option>
+      </select>
+    </label>
   </div>
 
   <div class="grid-row">
@@ -42,13 +49,40 @@
       </select>
     </label>
     <label>Student Type
-      <select name="student_type">
+      <select name="student_type" id="studentType" onchange="updateAdmissionFields()">
         <option value="Newcomer">Newcomer (New Student)</option>
         <option value="Ongoing">Ongoing (Continuing Student)</option>
       </select>
     </label>
     <label>Previous School
       <input type="text" name="previous_school" placeholder="For newcomers">
+    </label>
+  </div>
+
+  <div class="grid-row">
+    <label>Admission Term
+      <select name="admission_term" id="admissionTerm">
+        <option value="">Select term</option>
+        <option>Term 1</option>
+        <option>Term 2</option>
+        <option>Term 3</option>
+      </select>
+    </label>
+    <label>Admission Year
+      <input type="number" name="admission_year" id="admissionYear"
+             min="2000" max="2100" value="{{ current_year }}">
+    </label>
+  </div>
+
+  <div class="grid-row">
+    <label>Parent / Guardian Name
+      <input type="text" name="guardian_name" placeholder="Parent or guardian">
+    </label>
+    <label>Parent / Guardian Phone
+      <input type="tel" name="guardian_phone" placeholder="+256...">
+    </label>
+    <label>Parent / Guardian Email
+      <input type="email" name="guardian_email" placeholder="Optional">
     </label>
   </div>
 
@@ -75,5 +109,15 @@
       lvl.value = "O-Level";
     }
   }
+
+  function updateAdmissionFields() {
+    const required = document.getElementById("studentType").value === "Newcomer";
+    document.getElementById("admissionTerm").required = required;
+    document.getElementById("admissionYear").required = required;
+    document.getElementById("admissionTerm").disabled = !required;
+    document.getElementById("admissionYear").disabled = !required;
+  }
+
+  updateAdmissionFields();
 </script>
 {% endblock %}

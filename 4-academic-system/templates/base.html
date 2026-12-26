@@ -17,6 +17,17 @@
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}">Rankings &amp; Reports</a>
+        <a href="{{ url_for('academic_features.curriculum') }}">Curriculum</a>
+        <a href="{{ url_for('academic_features.assignments') }}">Assignments</a>
+        <a href="{{ url_for('academic_features.quizzes') }}">Quizzes</a>
+        {% if session.get('role') in ['admin', 'head_teacher', 'academic'] %}
+          <a href="{{ url_for('academic_features.attendance') }}">Attendance</a>
+          <a href="{{ url_for('academic_features.admissions') }}">Admissions</a>
+          <a href="{{ url_for('academic_features.scholarships') }}">Scholarships</a>
+          <a href="{{ url_for('academic_features.analytics') }}">Analytics</a>
+          <a href="{{ url_for('academic_features.announcements') }}">Announcements</a>
+          <a href="{{ url_for('academic_features.course_registration') }}">Course registrations</a>
+        {% endif %}
         <form method="post" action="{{ url_for('logout') }}" style="display:inline">
           <button type="submit" class="danger">Logout ({{ session.username }})</button>
         </form>

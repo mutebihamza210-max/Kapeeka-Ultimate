@@ -1,5 +1,7 @@
 @echo off
-title Kapeeka Ultimate — Restore Backup
+title Kapeeka Ultimate — Legacy SQLite Restore
+echo This restores an old SQLite backup only. It does not restore PostgreSQL.
+echo For PostgreSQL, extract postgres.dump from the ZIP and restore that file with pgAdmin.
 echo WARNING: Stop all running Kapeeka servers first!
 pause
 

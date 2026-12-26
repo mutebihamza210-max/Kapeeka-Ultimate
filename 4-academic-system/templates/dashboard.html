@@ -1,30 +1,36 @@
 {% extends "base.html" %}
+{% block title %}Academic Reports{% endblock %}
 {% block content %}
 
-<!-- TOP FILTER: Class & Stream selector -->
 <div class="toolbar">
-  <h2>Select Class &amp; Stream</h2>
+  <h2>Class Reports</h2>
   <form method="get" class="inline-form">
     <label>Class
       <select name="class">
-        <option value="">All Classes</option>
-        {% for c in classes %}
-          <option value="{{ c }}" {% if c == selected_class %}selected{% endif %}>{{ c }}</option>
+        <option value="">Select class</option>
+        {% for class_name in classes %}
+          <option value="{{ class_name }}" {% if class_name == selected_class %}selected{% endif %}>
+            {{ class_name }}
+          </option>
         {% endfor %}
       </select>
     </label>
     <label>Stream
       <select name="stream">
-        <option value="">All Streams</option>
-        {% for st in streams %}
-          <option value="{{ st }}" {% if st == selected_stream %}selected{% endif %}>{{ st }}</option>
+        <option value="">Select stream</option>
+        {% for stream_name in streams %}
+          <option value="{{ stream_name }}" {% if stream_name == selected_stream %}selected{% endif %}>
+            {{ stream_name }}
+          </option>
         {% endfor %}
       </select>
     </label>
     <label>Term
       <select name="term">
-        {% for t in ["Term 1", "Term 2", "Term 3"] %}
-          <option value="{{ t }}" {% if t == selected_term %}selected{% endif %}>{{ t }}</option>
+        {% for term_name in ["Term 1", "Term 2", "Term 3"] %}
+          <option value="{{ term_name }}" {% if term_name == selected_term %}selected{% endif %}>
+            {{ term_name }}
+          </option>
         {% endfor %}
       </select>
     </label>
@@ -32,148 +38,110 @@
   </form>
 </div>
 
-<!-- SPREADSHEET MARKS GRID -->
-<div class="card">
-  <h3>Termly Marks Entry Grid — {{ selected_class or "—" }} ({{ selected_stream or "—" }}) · {{ selected_term }}</h3>
+<div class="cards">
+  <div class="card"><h3>Active students</h3><strong>{{ student_stats.active }}</strong></div>
+  <div class="card"><h3>Male</h3><strong>{{ student_stats.male }}</strong></div>
+  <div class="card"><h3>Female</h3><strong>{{ student_stats.female }}</strong></div>
+  <div class="card"><h3>All records</h3><strong>{{ student_stats.total }}</strong></div>
+</div>
 
-  {% if students and selected_class and selected_stream %}
-  <form method="post" action="{{ url_for('save_results_grid') }}">
+{% if selected_class and selected_stream %}
+<div class="card">
+  <h3>{{ selected_class }} — {{ selected_stream }} · {{ selected_term }}</h3>
+  <form method="post" action="{{ url_for('compute_rankings') }}">
     <input type="hidden" name="class_name" value="{{ selected_class }}">
     <input type="hidden" name="stream" value="{{ selected_stream }}">
     <input type="hidden" name="term" value="{{ selected_term }}">
-
-    <div class="inline-form" style="margin-bottom:10px;">
-      <label>Exam Type
-        <select name="exam_type">
-          <option>End of Term</option>
-          <option>Mid-Term Test</option>
-          <option>Weekly Test</option>
-          <option>Mock Exam</option>
-        </select>
-      </label>
-      <button type="submit">💾 Save All Marks</button>
-    </div>
-
-    <div class="table-wrap">
-      <table class="marks-grid">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Reg No</th>
-            <th>Student Name</th>
-            {% for sub in subjects %}
-              <th style="text-align:center;">{{ sub.code or sub.name }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in students %}
-          <tr>
-            <td>{{ loop.index }}</td>
-            <td><code>{{ s.reg_no }}</code></td>
-            <td><strong>{{ s.full_name }}</strong></td>
-            {% for sub in subjects %}
-              {% set val = existing_marks.get((s.id, sub.name), '') %}
-              <td>
-                <input type="number" min="0" max="100"
-                       name="mark_{{ s.id }}_{{ sub.name }}"
-                       value="{{ val }}" class="mark-input">
-              </td>
-            {% endfor %}
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <button type="submit">Compute / Refresh Rankings</button>
   </form>
-  {% else %}
-  <p class="empty">Select a Class and Stream above to load the marks grid.</p>
-  {% endif %}
 </div>
 
-<!-- RECENT MARKS -->
-<h2>Recent Marks Entered ({{ recent_results|length }})</h2>
-{% if recent_results %}
+<h2>Ranked Reports ({{ reports|length }})</h2>
+{% if reports %}
 <div class="table-wrap">
-<table>
-  <tr><th>Student</th><th>Class</th><th>Term</th><th>Exam</th><th>Subject</th><th>Marks</th><th>Entered By</th><th></th></tr>
-  {% for r in recent_results %}
-  <tr>
-    <td>{{ r.full_name }} <code>{{ r.reg_no }}</code></td>
-    <td>{{ r.class_name }} ({{ r.stream }})</td>
-    <td>{{ r.term }}</td>
-    <td>{{ r.exam_type }}</td>
-    <td>{{ r.subject }}</td>
-    <td><strong>{{ r.marks }}%</strong></td>
-    <td>{{ r.entered_by }}</td>
-    <td>
-      <form method="post" action="{{ url_for('delete_result', result_id=r.id) }}"
-            onsubmit="return confirm('Delete this mark?');">
-        <button type="submit" class="danger">Delete</button>
-      </form>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+  <table>
+    <thead>
+      <tr>
+        <th>Position</th>
+        <th>Student</th>
+        <th>Total</th>
+        <th>Average</th>
+        <th>Grade</th>
+        <th>Aggregate</th>
+        <th>Fees</th>
+        <th>Published</th>
+        <th>Report card</th>
+        <th>Comments / publication</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for report in reports %}
+      <tr>
+        <td>{{ report.position }} / {{ report.out_of }}</td>
+        <td>{{ report.full_name }}<br><code>{{ report.reg_no }}</code></td>
+        <td>{{ report.total_marks }}</td>
+        <td>{{ report.average_marks }}%</td>
+        <td>{{ report.grade }}</td>
+        <td>{{ report.aggregate }}</td>
+        <td>
+          {% if report.fee.cleared %}
+            <span class="tag">Cleared</span>
+          {% else %}
+            <span class="tag">Owing {{ report.fee.balance|ugx }}</span>
+          {% endif %}
+        </td>
+        <td>{{ "Yes" if report.published else "No" }}</td>
+        <td>
+          <a href="{{ url_for('report_card', student_id=report.student_id, term=selected_term) }}">
+            View / print
+          </a>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('update_report', report_id=report.id) }}" class="form">
+            <input type="hidden" name="back_class" value="{{ selected_class }}">
+            <input type="hidden" name="back_stream" value="{{ selected_stream }}">
+            <input type="hidden" name="back_term" value="{{ selected_term }}">
+            <label>Teacher comment
+              <textarea name="teacher_comment" rows="2">{{ report.teacher_comment or "" }}</textarea>
+            </label>
+            <label>Head teacher comment
+              <textarea name="head_comment" rows="2">{{ report.head_comment or "" }}</textarea>
+            </label>
+            <label>Promotion status
+              <input type="text" name="promotion_status" value="{{ report.promotion_status or '' }}">
+            </label>
+            <label>
+              <input type="checkbox" name="published" value="1" {% if report.published %}checked{% endif %}>
+              Publish results
+            </label>
+            <button type="submit">Save report</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% else %}
-<p class="empty">No marks entered yet.</p>
+<p class="empty">No ranked reports yet. Compute rankings after marks have been entered.</p>
 {% endif %}
 
-<!-- TIMETABLES -->
-<h2>Exam / Test Timetables ({{ timetables|length }})</h2>
-{% if timetables %}
-<div class="table-wrap">
-<table>
-  <tr><th>Class</th><th>Type</th><th>Subject</th><th>Title</th><th>Date</th><th>Time</th><th>Venue</th><th></th></tr>
-  {% for t in timetables %}
-  <tr>
-    <td>{{ t.class_name }} ({{ t.stream }})</td>
-    <td><span class="tag">{{ t.item_type }}</span></td>
-    <td>{{ t.subject }}</td>
-    <td>{{ t.title }}</td>
-    <td>{{ t.exam_date }}</td>
-    <td>{{ t.start_time }} – {{ t.end_time }}</td>
-    <td>{{ t.venue }}</td>
-    <td>
-      <form method="post" action="{{ url_for('delete_timetable', tt_id=t.id) }}"
-            onsubmit="return confirm('Delete this timetable entry?');">
-        <button type="submit" class="danger">Delete</button>
-      </form>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
-</div>
-{% else %}
-<p class="empty">No timetable entries yet.</p>
-{% endif %}
-
-<!-- ADD TIMETABLE FORM -->
 <div class="card">
-  <h3>Add Exam / Test Timetable Entry</h3>
-  <form method="post" action="{{ url_for('add_timetable') }}" class="form">
-    <label>Class <input type="text" name="class_name" list="class-list" required></label>
-    <datalist id="class-list">{% for c in classes %}<option value="{{ c }}">{% endfor %}</datalist>
-    <label>Stream <input type="text" name="stream" value="All"></label>
-    <label>Type
-      <select name="item_type"><option value="exam">Exam</option><option value="test">Test</option></select>
+  <h3>Promote Active Students</h3>
+  <p class="muted">This moves all active students in the selected class and stream to the next class.</p>
+  <form method="post" action="{{ url_for('promote_class') }}" class="inline-form"
+        onsubmit="return confirm('Promote all active students in this class and stream?');">
+    <input type="hidden" name="class_name" value="{{ selected_class }}">
+    <input type="hidden" name="stream" value="{{ selected_stream }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+    <label>New stream
+      <input type="text" name="new_stream" value="{{ selected_stream }}" required>
     </label>
-    <label>Subject
-      <select name="subject" required>
-        {% for sub in subjects %}<option value="{{ sub.name }}">{{ sub.name }}</option>{% endfor %}
-      </select>
-    </label>
-    <label>Title <input type="text" name="title" required></label>
-    <label>Date <input type="date" name="exam_date" required></label>
-    <label>Start Time <input type="time" name="start_time" required></label>
-    <label>End Time <input type="time" name="end_time" required></label>
-    <label>Venue <input type="text" name="venue" value="Main Hall"></label>
-    <label>Term
-      <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
-    </label>
-    <button type="submit">Save Timetable Entry</button>
+    <button type="submit" class="danger">Promote class</button>
   </form>
 </div>
+{% else %}
+<p class="empty">Select a class and stream to view reports and compute rankings.</p>
+{% endif %}
 
 {% endblock %}

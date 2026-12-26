@@ -4,16 +4,27 @@ from flask import (
     flash, session, send_from_directory
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-import sqlite3
 import os
+import hashlib
+import hmac
 from datetime import date
+from db_pg import get_db
+from portal_features import portal_features
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "student-portal-ultimate-secret-key")
+master_secret = os.environ.get("SECRET_KEY")
+if master_secret:
+    app.secret_key = hmac.new(
+        master_secret.encode("utf-8"), b"kapeeka-student-portal",
+        hashlib.sha256,
+    ).digest()
+else:
+    app.secret_key = os.urandom(32)
+    app.logger.warning("SECRET_KEY is unset; Student Portal sessions reset on restart.")
+app.register_blueprint(portal_features)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DB_PATH = os.path.join(ROOT_DIR, "kapeeka.db")
 PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 
 SCHOOL_NAME = "Kapeeka High School"
@@ -24,7 +35,8 @@ SCHOOL_CONTACT = "P.O. Box 123, Kapeeka, Uganda · Tel: +256 700 000 000"
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=False,  # Set True once accessed only via HTTPS
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    MAX_CONTENT_LENGTH=12 * 1024 * 1024,
     PERMANENT_SESSION_LIFETIME=1800,
 )
 
@@ -48,13 +60,6 @@ def inject_school():
 @app.template_filter("ugx")
 def ugx_filter(value):
     return f"UGX {int(value or 0):,}"
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
 
 
 def grade_and_points(marks):
@@ -247,6 +252,18 @@ def dashboard():
         ORDER BY exam_date ASC, start_time ASC
         LIMIT 6
     """, (student["class_name"], student["stream"], today_str)).fetchall()
+    lesson_schedule = conn.execute(
+        """
+        SELECT * FROM lesson_timetables
+        WHERE class_name = ? AND (stream = ? OR stream = 'All' OR stream = '')
+          AND weekday = ? AND term = ? AND academic_year = ?
+        ORDER BY starts_at
+        """,
+        (
+            student["class_name"], student["stream"], date.today().weekday(),
+            current_term, date.today().year,
+        ),
+    ).fetchall()
 
     # Find latest published report for this student
     latest_report = conn.execute("""
@@ -266,6 +283,7 @@ def dashboard():
         student=student,
         fee=fee,
         upcoming=upcoming,
+        lesson_schedule=lesson_schedule,
         latest_report=latest_report,
         latest_fee=latest_fee,
         current_term=current_term,
@@ -395,6 +413,17 @@ def timetable():
         WHERE class_name = ? AND (stream = ? OR stream = 'All' OR stream = '')
         ORDER BY exam_date ASC, start_time ASC
     """, (student["class_name"], student["stream"])).fetchall()
+    lesson_rows = conn.execute(
+        """
+        SELECT * FROM lesson_timetables
+        WHERE class_name = ? AND (stream = ? OR stream = 'All' OR stream = '')
+          AND term = ? AND academic_year = ?
+        ORDER BY weekday, starts_at
+        """,
+        (
+            student["class_name"], student["stream"], "Term 1", date.today().year,
+        ),
+    ).fetchall()
     conn.close()
 
     today_str = date.today().isoformat()
@@ -406,6 +435,7 @@ def timetable():
         student=student,
         upcoming=upcoming,
         past=past,
+        lesson_rows=lesson_rows,
         today=today_str,
     )
 

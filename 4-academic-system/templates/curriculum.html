@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Curriculum &amp; Timetables{% endblock %}
+{% block content %}
+<h2>Academic &amp; Curriculum Tools</h2>
+<div class="cards">
+  <section class="card">
+    <h3>Subject catalog</h3>
+    {% if session.get("role") in ["admin", "head_teacher", "academic"] %}
+    <form method="post" action="{{ url_for('academic_features.add_subject') }}" class="form">
+      <label>Subject name <input name="name" required></label>
+      <label>Short code <input name="code" maxlength="20"></label>
+      <button type="submit">Add subject</button>
+    </form>
+    {% endif %}
+    <ul>{% for subject in subjects %}<li>{{ subject.name }}{% if subject.code %} ({{ subject.code }}){% endif %}</li>{% else %}<li>No subjects configured.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h3>Publish syllabus</h3>
+    {% if session.get("role") in ["admin", "head_teacher", "academic"] %}
+    <form method="post" action="{{ url_for('academic_features.add_syllabus') }}" class="form">
+      <label>Class <input name="class_name" required placeholder="e.g. S.1"></label>
+      <label>Stream <input name="stream" value="All"></label>
+      <label>Subject <select name="subject" required>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select></label>
+      <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+      <label>Title <input name="title" required></label>
+      <label>Content / learning objectives <textarea name="content" rows="5" required></textarea></label>
+      <button type="submit">Save syllabus</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+<h3>Published syllabi</h3>
+<div class="table-wrap"><table><thead><tr><th>Class</th><th>Stream</th><th>Term</th><th>Subject</th><th>Title</th><th>Content</th></tr></thead>
+<tbody>{% for syllabus in syllabi %}<tr><td>{{ syllabus.class_name }}</td><td>{{ syllabus.stream }}</td><td>{{ syllabus.term }}</td><td>{{ syllabus.subject }}</td><td>{{ syllabus.title }}</td><td>{{ syllabus.content }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No syllabi published.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if session.get("role") in ["admin", "head_teacher", "academic"] %}
+<section class="card">
+  <h3>Build class timetable</h3>
+  <p class="muted">The system rejects overlapping class/stream, teacher, or venue bookings for the same term and year.</p>
+  <form method="post" action="{{ url_for('academic_features.add_lesson_timetable') }}" class="form">
+    <div class="inline-form">
+      <label>Class <input name="class_name" required></label>
+      <label>Stream <input name="stream" value="All"></label>
+      <label>Subject <select name="subject" required>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="inline-form">
+      <label>Weekday <select name="weekday"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label>
+      <label>Start <input type="time" name="starts_at" required></label>
+      <label>End <input type="time" name="ends_at" required></label>
+      <label>Teacher <input name="teacher_name"></label>
+      <label>Room / venue <input name="venue"></label>
+    </div>
+    <div class="inline-form">
+      <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+      <label>Academic year <input type="number" name="academic_year" min="2000" max="2100" value="{{ current_year }}" required></label>
+    </div>
+    <button type="submit">Save lesson</button>
+  </form>
+</section>
+{% endif %}
+<h3>Weekly class timetables</h3>
+<div class="table-wrap"><table><thead><tr><th>Year / term</th><th>Day</th><th>Class</th><th>Subject</th><th>Time</th><th>Teacher</th><th>Venue</th>{% if session.get("role") in ["admin", "head_teacher", "academic"] %}<th></th>{% endif %}</tr></thead>
+<tbody>{% for lesson in lesson_timetables %}<tr>
+  <td>{{ lesson.academic_year }} / {{ lesson.term }}</td><td>{{ ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][lesson.weekday] }}</td>
+  <td>{{ lesson.class_name }} ({{ lesson.stream }})</td><td>{{ lesson.subject }}</td><td>{{ lesson.starts_at }}–{{ lesson.ends_at }}</td><td>{{ lesson.teacher_name }}</td><td>{{ lesson.venue }}</td>
+  {% if session.get("role") in ["admin", "head_teacher", "academic"] %}<td><form method="post" action="{{ url_for('academic_features.delete_lesson_timetable', lesson_id=lesson.id) }}"><button class="danger" type="submit">Remove</button></form></td>{% endif %}
+</tr>{% else %}<tr><td colspan="8" class="empty">No weekly class timetable entries.</td></tr>{% endfor %}</tbody></table></div>
+<h3>Exam and test schedule</h3>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Title</th><th>Time</th><th>Venue</th></tr></thead>
+<tbody>{% for item in exam_timetables %}<tr><td>{{ item.exam_date }}</td><td>{{ item.class_name }} ({{ item.stream }})</td><td>{{ item.subject }}</td><td>{{ item.title }}</td><td>{{ item.start_time }}–{{ item.end_time }}</td><td>{{ item.venue }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No exam or test entries.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Quizzes{% endblock %}
+{% block content %}
+<h2>Objective Quizzes</h2>
+<form method="post" class="card form">
+  <div class="inline-form">
+    <label>Class <input name="class_name" required></label>
+    <label>Stream <input name="stream" value="All"></label>
+    <label>Subject <select name="subject" required>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select></label>
+    <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+  </div>
+  <label>Quiz title <input name="title" required></label>
+  <label>Instructions <textarea name="instructions" rows="3"></textarea></label>
+  <div class="inline-form">
+    <label>Opens <input type="datetime-local" name="opens_at"></label>
+    <label>Closes <input type="datetime-local" name="closes_at"></label>
+    <label><input type="checkbox" name="published" value="1"> Publish to student portal</label>
+  </div>
+  <h3>Questions</h3>
+  <div id="question-list">
+    <fieldset class="question-entry">
+      <legend>Question 1</legend>
+      <label>Question <textarea name="question_text" required></textarea></label>
+      <div class="inline-form">
+        <label>A <input name="option_a" required></label><label>B <input name="option_b" required></label>
+        <label>C <input name="option_c" required></label><label>D <input name="option_d" required></label>
+      </div>
+      <div class="inline-form">
+        <label>Correct answer <select name="correct_option"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        <label>Points <input name="points" type="number" min="1" value="1" required></label>
+      </div>
+    </fieldset>
+  </div>
+  <button type="button" id="add-question">Add another question</button>
+  <button type="submit">Save quiz</button>
+</form>
+<h3>Quizzes</h3>
+<div class="table-wrap"><table><thead><tr><th>Title</th><th>Class / subject</th><th>Questions</th><th>Availability</th><th>Published</th></tr></thead><tbody>
+{% for quiz in quizzes %}<tr><td>{{ quiz.title }}</td><td>{{ quiz.class_name }} ({{ quiz.stream }}) · {{ quiz.subject }} · {{ quiz.term }}</td><td>{{ quiz.question_count }}</td><td>{{ quiz.opens_at or "Any time" }} – {{ quiz.closes_at or "No close time" }}</td><td>{{ "Yes" if quiz.published else "Draft" }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No quizzes created.</td></tr>{% endfor %}
+</tbody></table></div>
+<script>
+  let questionNumber = 1;
+  document.getElementById("add-question").addEventListener("click", () => {
+    if (questionNumber >= 50) return;
+    questionNumber += 1;
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "question-entry";
+    fieldset.innerHTML = `<legend>Question ${questionNumber}</legend>
+      <label>Question <textarea name="question_text" required></textarea></label>
+      <div class="inline-form">
+        <label>A <input name="option_a" required></label><label>B <input name="option_b" required></label>
+        <label>C <input name="option_c" required></label><label>D <input name="option_d" required></label>
+      </div><div class="inline-form">
+        <label>Correct answer <select name="correct_option"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        <label>Points <input name="points" type="number" min="1" value="1" required></label>
+      </div>`;
+    document.getElementById("question-list").appendChild(fieldset);
+  });
+</script>
+{% endblock %}

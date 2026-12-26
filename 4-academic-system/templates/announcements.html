@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<h2>Portal Announcements</h2>
+<form method="post" class="card form">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Message <textarea name="body" rows="5" required></textarea></label>
+  <div class="inline-form">
+    <label>Audience <select name="audience"><option value="all">Students and staff</option><option value="students">Students</option><option value="staff">Staff</option></select></label>
+    <label>Expires (optional) <input type="date" name="expires_at"></label>
+  </div>
+  <button type="submit">Publish announcement</button>
+</form>
+<h3>Recent announcements</h3>
+<div class="table-wrap"><table><thead><tr><th>Created</th><th>Audience</th><th>Title</th><th>Message</th><th>By</th></tr></thead><tbody>
+{% for item in announcements %}<tr><td>{{ item.created_at }}</td><td>{{ item.audience }}</td><td>{{ item.title }}</td><td>{{ item.body }}</td><td>{{ item.created_by }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No announcements published.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

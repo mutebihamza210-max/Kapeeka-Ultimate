@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Scholarships{% endblock %}
+{% block content %}
+<h2>Scholarship Tracking</h2>
+<form method="post" class="card form">
+  <div class="inline-form">
+    <label>Student <select name="student_id" required>{% for student in students %}<option value="{{ student.id }}">{{ student.full_name }} · {{ student.reg_no }} · {{ student.class_name }}</option>{% endfor %}</select></label>
+    <label>Scholarship <input name="name" required></label>
+    <label>Sponsor <input name="sponsor"></label>
+  </div>
+  <div class="inline-form">
+    <label>Award amount <input type="number" name="award_amount" min="0" step="0.01" value="0" required></label>
+    <label>Academic year <input type="number" name="academic_year" min="2000" max="2100" value="{{ current_year }}" required></label>
+    <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+    <label>Status <select name="status"><option>Active</option><option>Applied</option><option>Approved</option><option>Declined</option><option>Completed</option></select></label>
+  </div>
+  <label>Notes <textarea name="notes" rows="3"></textarea></label>
+  <button type="submit">Save scholarship</button>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Scholarship</th><th>Sponsor</th><th>Award</th><th>Term</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+{% for award in awards %}<tr><td>{{ award.full_name }} ({{ award.reg_no }})</td><td>{{ award.name }}</td><td>{{ award.sponsor }}</td><td>{{ award.currency }} {{ award.award_amount }}</td><td>{{ award.term }}, {{ award.academic_year }}</td><td>{{ award.status }}</td><td>{{ award.notes }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No scholarship records yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

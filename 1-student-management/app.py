@@ -3,18 +3,32 @@ from flask import (
     flash, session, send_from_directory
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-import sqlite3
 import os
 import random
 import string
+import hashlib
+import hmac
 from datetime import date
+from db_pg import get_db
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "sms-master-secret-key")
+master_secret = os.environ.get("SECRET_KEY")
+if master_secret:
+    app.secret_key = hmac.new(
+        master_secret.encode("utf-8"), b"kapeeka-student-management",
+        hashlib.sha256,
+    ).digest()
+else:
+    app.secret_key = os.urandom(32)
+    app.logger.warning("SECRET_KEY is unset; student-management sessions reset on restart.")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DB_PATH = os.path.join(ROOT_DIR, "kapeeka.db")
 PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 
 os.makedirs(PHOTO_DIR, exist_ok=True)
@@ -22,18 +36,39 @@ os.makedirs(PHOTO_DIR, exist_ok=True)
 SCHOOL_NAME = "Kapeeka High School"
 SCHOOL_MOTTO = "We Embrace Victory"
 ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+RELIGIONS = {"", "Christian", "Muslim"}
+ADMISSION_TERMS = {"Term 1", "Term 2", "Term 3"}
+
+
+def parse_admission_period(student_type, term, year_value):
+    if student_type not in {"Newcomer", "Ongoing"}:
+        raise ValueError("Select a valid student type.")
+
+    if term and term not in ADMISSION_TERMS:
+        raise ValueError("Select a valid admission term.")
+
+    if not year_value:
+        year = None
+    else:
+        try:
+            year = int(year_value)
+        except ValueError as error:
+            raise ValueError("Admission year must be a valid year.") from error
+        if year < 2000 or year > 2100:
+            raise ValueError("Admission year must be between 2000 and 2100.")
+
+    if student_type == "Newcomer" and (not term or year is None):
+        raise ValueError("Admission term and year are required for new students.")
+
+    if (term and year is None) or (year is not None and not term):
+        raise ValueError("Enter both an admission term and year, or leave both blank.")
+
+    return term, year
 
 
 @app.context_processor
 def inject_school():
     return dict(school_name=SCHOOL_NAME, school_motto=SCHOOL_MOTTO)
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
 
 
 def log_audit(conn, action, entity, entity_id, details=""):
@@ -46,6 +81,7 @@ def log_audit(conn, action, entity, entity_id, details=""):
 def generate_reg_no(conn):
     year = date.today().year
     prefix = f"KHS/{year}/"
+    conn.execute("SELECT pg_advisory_xact_lock(61001, ?)", (year,))
     row = conn.execute(
         "SELECT reg_no FROM students WHERE reg_no LIKE ? ORDER BY id DESC LIMIT 1",
         (prefix + "%",),
@@ -142,18 +178,53 @@ def dashboard():
     sql += " ORDER BY level, class_name, stream, full_name"
 
     students = conn.execute(sql, params).fetchall()
-    all_students = conn.execute("SELECT level, residence, student_type, class_name FROM students").fetchall()
-
-    counts = {
-        "total": len(all_students),
-        "newcomers": sum(1 for s in all_students if s["student_type"] == "Newcomer"),
-        "ongoing": sum(1 for s in all_students if s["student_type"] == "Ongoing"),
-        "olevel": sum(1 for s in all_students if s["level"] == "O-Level"),
-        "alevel": sum(1 for s in all_students if s["level"] == "A-Level"),
-        "day": sum(1 for s in all_students if s["residence"] == "Day"),
-        "boarding": sum(1 for s in all_students if s["residence"] == "Boarding"),
-    }
-    classes = sorted({s["class_name"] for s in all_students})
+    all_students = conn.execute(
+        "SELECT DISTINCT class_name FROM students ORDER BY class_name"
+    ).fetchall()
+    counts = conn.execute("""
+        SELECT COUNT(*) AS total,
+               COUNT(*) FILTER (WHERE status = 'Active') AS active,
+               COUNT(*) FILTER (WHERE student_type = 'Newcomer') AS newcomers,
+               COUNT(*) FILTER (WHERE student_type = 'Ongoing') AS ongoing,
+               COUNT(*) FILTER (WHERE level = 'O-Level') AS olevel,
+               COUNT(*) FILTER (WHERE level = 'A-Level') AS alevel,
+               COUNT(*) FILTER (WHERE residence = 'Day') AS day,
+               COUNT(*) FILTER (WHERE residence = 'Boarding') AS boarding,
+               COUNT(*) FILTER (WHERE status = 'Active' AND gender = 'Male') AS male,
+               COUNT(*) FILTER (WHERE status = 'Active' AND gender = 'Female') AS female,
+               COUNT(*) FILTER (
+                   WHERE status = 'Active' AND COALESCE(gender, '') NOT IN ('Male', 'Female')
+               ) AS gender_unrecorded,
+               COUNT(*) FILTER (WHERE status = 'Active' AND religion = 'Christian') AS christian,
+               COUNT(*) FILTER (WHERE status = 'Active' AND religion = 'Muslim') AS muslim,
+               COUNT(*) FILTER (
+                   WHERE status = 'Active' AND COALESCE(religion, '') NOT IN ('Christian', 'Muslim')
+               ) AS religion_unrecorded
+        FROM students
+    """).fetchone()
+    admission_term = request.args.get("admission_term", "Term 1").strip()
+    if admission_term not in ADMISSION_TERMS:
+        admission_term = "Term 1"
+    year_rows = conn.execute(
+        "SELECT DISTINCT admission_year FROM students "
+        "WHERE admission_year IS NOT NULL ORDER BY admission_year DESC"
+    ).fetchall()
+    admission_years = sorted(
+        {date.today().year, *(row["admission_year"] for row in year_rows)},
+        reverse=True,
+    )
+    try:
+        admission_year = int(request.args.get("admission_year", date.today().year))
+    except ValueError:
+        admission_year = date.today().year
+    if admission_year < 2000 or admission_year > 2100:
+        admission_year = date.today().year
+    counts["newcomers_in_period"] = conn.execute(
+        "SELECT COUNT(*) FROM students "
+        "WHERE admission_term = ? AND admission_year = ?",
+        (admission_term, admission_year),
+    ).fetchone()[0]
+    classes = [row["class_name"] for row in all_students]
     conn.close()
 
     return render_template(
@@ -165,6 +236,9 @@ def dashboard():
         res_filter=res_filter,
         class_filter=class_filter,
         type_filter=type_filter,
+        admission_term=admission_term,
+        admission_year=admission_year,
+        admission_years=admission_years,
     )
 
 
@@ -184,10 +258,30 @@ def register_student():
         pays_uniform = 1 if request.form.get("pays_uniform") == "1" else 0
         previous_school = request.form.get("previous_school", "").strip()
         student_type = request.form.get("student_type", "Newcomer").strip()
+        guardian_name = request.form.get("guardian_name", "").strip()
+        guardian_phone = request.form.get("guardian_phone", "").strip()
+        guardian_email = request.form.get("guardian_email", "").strip()
+        religion = request.form.get("religion", "").strip()
+        admission_term = request.form.get("admission_term", "").strip()
+        admission_year_raw = request.form.get("admission_year", "").strip()
 
         if not full_name or not class_name:
             conn.close()
             flash("Full Name and Class are required.", "error")
+            return redirect(url_for("register_student"))
+
+        if religion not in RELIGIONS:
+            conn.close()
+            flash("Select Christian or Muslim, or leave religion unrecorded.", "error")
+            return redirect(url_for("register_student"))
+
+        try:
+            admission_term, admission_year = parse_admission_period(
+                student_type, admission_term, admission_year_raw
+            )
+        except ValueError as error:
+            conn.close()
+            flash(str(error), "error")
             return redirect(url_for("register_student"))
 
         try:
@@ -213,12 +307,16 @@ def register_student():
         cur = conn.execute(
             """INSERT INTO students
                (reg_no, full_name, age, gender, class_name, stream, level, residence,
-                pays_uniform, previous_school, student_type, photo_filename, password_hash)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                pays_uniform, previous_school, student_type, photo_filename, password_hash,
+                guardian_name, guardian_phone, guardian_email,
+                religion, admission_term, admission_year)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
             (
                 reg_no, full_name, age, gender, class_name, stream, level, residence,
                 pays_uniform, previous_school, student_type, photo_filename,
                 generate_password_hash(temp_password),
+                guardian_name, guardian_phone, guardian_email,
+                religion, admission_term, admission_year,
             ),
         )
         log_audit(conn, "REGISTER_STUDENT", "student", cur.lastrowid, f"{reg_no} {full_name} {level} {residence}")
@@ -233,7 +331,7 @@ def register_student():
         return redirect(url_for("dashboard"))
 
     conn.close()
-    return render_template("register.html")
+    return render_template("register.html", current_year=date.today().year)
 
 
 @app.route("/student/<int:student_id>/reset-password", methods=["POST"])

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block content %}
+<h2>{{ quiz.title }}</h2>
+<div class="card"><p>{{ quiz.instructions }}</p><p>{{ quiz.subject }} · {{ quiz.term }}</p></div>
+<form method="post" class="form">
+{% for question in questions %}
+<fieldset class="card"><legend>{{ loop.index }}. {{ question.question_text }} ({{ question.points }} point(s))</legend>
+  {% for letter, option in [("A", question.option_a), ("B", question.option_b), ("C", question.option_c), ("D", question.option_d)] %}
+  <label><input type="radio" name="question_{{ question.id }}" value="{{ letter }}"> {{ letter }}. {{ option }}</label>
+  {% endfor %}
+</fieldset>
+{% endfor %}
+<button type="submit" onclick="return confirm('Submit this quiz? You only have one attempt.');">Submit quiz</button>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Application Received{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Application received</h2>
+  <p>Your application has been submitted for staff review.</p>
+  <p>Application number: <strong><code>{{ application_no }}</code></strong></p>
+  <p>Private status access code: <strong><code>{{ access_code }}</code></strong></p>
+  <p class="muted">Save both details. The school will not show your status without the access code.</p>
+  <a class="btn-small" href="{{ url_for('academic_features.admission_status') }}">Check status</a>
+</div>
+{% endblock %}

@@ -16,6 +16,7 @@
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}">Enter Marks &amp; Timetable</a>
+        <a href="{{ academic_app_url }}/admissions/apply">Enter Admission</a>
         <form method="post" action="{{ url_for('logout') }}" style="display:inline">
           <button type="submit" class="danger">Logout ({{ session.username }})</button>
         </form>

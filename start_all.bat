@@ -4,6 +4,11 @@ title Kapeeka Ultimate — All Systems Launcher
 set "ROOT=D:\Kapeeka Ultimate"
 set "PY=%ROOT%\1-student-management\venv\Scripts\python.exe"
 
+if not defined DATABASE_URL (
+    echo DATABASE_URL is not set. Configure it in the environment before starting the apps.
+    exit /b 1
+)
+
 echo ========================================================
 echo   Starting Kapeeka Ultimate Connected School System...
 echo ========================================================

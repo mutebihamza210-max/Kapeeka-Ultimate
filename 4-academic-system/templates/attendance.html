@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+<h2>Attendance &amp; Absence Alerts</h2>
+<form method="get" class="card inline-form">
+  <label>Class <input name="class_name" value="{{ class_name }}" required></label>
+  <label>Stream <input name="stream" value="{{ stream }}" required></label>
+  <label>Date <input type="date" name="attendance_date" value="{{ attendance_date }}" required></label>
+  <button type="submit">Load register</button>
+</form>
+{% if students %}
+<form method="post" class="card">
+  <input type="hidden" name="class_name" value="{{ class_name }}">
+  <input type="hidden" name="stream" value="{{ stream }}">
+  <input type="hidden" name="attendance_date" value="{{ attendance_date }}">
+  <div class="table-wrap"><table><thead><tr><th>Reg No</th><th>Student</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+  {% for student in students %}<tr>
+    <td><code>{{ student.reg_no }}</code></td><td>{{ student.full_name }}</td>
+    <td><select name="status_{{ student.id }}" required>
+      <option value="">Select</option>
+      {% for status in ["Present","Absent","Late","Excused"] %}<option {% if student.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+    </select></td>
+    <td><input name="notes_{{ student.id }}" value="{{ student.notes or '' }}"></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  <button type="submit">Save attendance</button>
+</form>
+{% elif class_name and stream %}<p class="empty">No active students were found in that class and stream.</p>{% else %}<p class="empty">Enter a class and stream to load the attendance register.</p>{% endif %}
+<h3>New in-app absence alerts</h3>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Alert</th><th></th></tr></thead><tbody>
+{% for alert in alerts %}<tr><td>{{ alert.attendance_date }}</td><td>{{ alert.full_name }} ({{ alert.reg_no }})</td><td>{{ alert.alert_text }}</td><td><form method="post" action="{{ url_for('academic_features.mark_absence_alert_read', alert_id=alert.id) }}"><button type="submit">Mark read</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="empty">No unread absence alerts.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

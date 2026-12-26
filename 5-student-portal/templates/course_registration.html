@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Course Registration{% endblock %}
+{% block content %}
+<h2>Subject Registration</h2>
+<p>Choose your subjects for {{ term }}, {{ academic_year }}. A staff member must approve registrations before they take effect.</p>
+<form method="get" class="card inline-form">
+  <label>Term <select name="term">{% for item in ["Term 1","Term 2","Term 3"] %}<option {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+  <label>Academic year <input type="number" min="2000" max="2100" name="academic_year" value="{{ academic_year }}"></label>
+  <button type="submit">Load</button>
+</form>
+<form method="post" class="card">
+  <input type="hidden" name="term" value="{{ term }}">
+  <input type="hidden" name="academic_year" value="{{ academic_year }}">
+  {% for subject in subjects %}
+  <label style="display:block;padding:8px 0;">
+    <input type="checkbox" name="subject_names" value="{{ subject.name }}" {% if subject.name in enrolled %}checked{% endif %}>
+    {{ subject.name }}{% if subject.code %} ({{ subject.code }}){% endif %}
+    {% if subject.name in enrolled %}<span class="tag">{{ enrolled[subject.name] }}</span>{% endif %}
+  </label>
+  {% else %}<p class="empty">The school subject catalog is empty. Contact the Academic Office.</p>{% endfor %}
+  {% if subjects %}<button type="submit">Submit selections for approval</button>{% endif %}
+</form>
+{% endblock %}

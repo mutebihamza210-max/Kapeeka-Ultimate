@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<h2>School Announcements</h2>
+{% for announcement in announcements %}
+<article class="card"><h3>{{ announcement.title }}</h3><p style="white-space:pre-wrap;">{{ announcement.body }}</p><p class="muted">Posted {{ announcement.created_at }} by {{ announcement.created_by }}</p></article>
+{% else %}<p class="empty">There are no current announcements.</p>{% endfor %}
+{% endblock %}

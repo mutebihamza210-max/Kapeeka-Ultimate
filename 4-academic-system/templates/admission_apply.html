@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Apply for Admission{% endblock %}
+{% block content %}
+<h2>School Admission Application</h2>
+<p>Complete the form and upload any available supporting documents. Save the application number and access code to check progress.</p>
+<form method="post" enctype="multipart/form-data" class="card form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h3>Applicant</h3>
+  <label>Full name <input name="applicant_name" required maxlength="160"></label>
+  <div class="inline-form">
+    <label>Age <input type="number" name="age" min="3" max="30" required></label>
+    <label>Gender
+      <select name="gender"><option value="">Not recorded</option><option>Male</option><option>Female</option></select>
+    </label>
+    <label>Religion
+      <select name="religion"><option value="">Not recorded</option><option>Christian</option><option>Muslim</option></select>
+    </label>
+  </div>
+  <div class="inline-form">
+    <label>Requested class <input name="requested_class" required placeholder="e.g. S.1"></label>
+    <label>Stream <input name="requested_stream" value="Main"></label>
+    <label>Residence
+      <select name="requested_residence" required><option>Day</option><option>Boarding</option></select>
+    </label>
+  </div>
+  <div class="inline-form">
+    <label>Intake term
+      <select name="admission_term" required><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+    </label>
+    <label>Intake year <input type="number" name="admission_year" min="2000" max="2100" value="{{ current_year }}" required></label>
+    <label>Previous school <input name="previous_school"></label>
+  </div>
+  <h3>Parent / Guardian</h3>
+  <div class="inline-form">
+    <label>Full name <input name="guardian_name" required></label>
+    <label>Phone <input type="tel" name="guardian_phone" required></label>
+    <label>Email <input type="email" name="guardian_email"></label>
+  </div>
+  <label>Supporting documents (PDF, JPG, or PNG; up to 10 MB total)
+    <input type="file" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png">
+  </label>
+  <button type="submit">Submit application</button>
+</form>
+<p><a href="{{ url_for('academic_features.admission_status') }}">Already applied? Check your application status.</a></p>
+{% endblock %}

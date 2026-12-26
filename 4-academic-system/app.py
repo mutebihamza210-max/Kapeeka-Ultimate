@@ -1,18 +1,43 @@
 from flask import (
     Flask, render_template, request, redirect, url_for,
-    flash, session, send_from_directory, jsonify
+    flash, session, send_from_directory, jsonify, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-import sqlite3
 import os
+import hashlib
+import hmac
 from datetime import date
+from db_pg import get_db
+from academic_features import academic_features
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "academic-system-secret-key")
+master_secret = os.environ.get("SECRET_KEY")
+if master_secret:
+    app.secret_key = hmac.new(
+        master_secret.encode("utf-8"), b"kapeeka-academic-system",
+        hashlib.sha256,
+    ).digest()
+else:
+    app.secret_key = os.urandom(32)
+    app.logger.warning("SECRET_KEY is unset; Academic System sessions reset on restart.")
+app.config.update(
+    MAX_CONTENT_LENGTH=12 * 1024 * 1024,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+)
+app.register_blueprint(academic_features)
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DB_PATH = os.path.join(ROOT_DIR, "kapeeka.db")
 PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 
 SCHOOL_NAME = "Kapeeka High School"
@@ -32,13 +57,6 @@ def inject_school():
 @app.template_filter("ugx")
 def ugx_filter(value):
     return f"UGX {int(value or 0):,}"
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
 
 
 def log_audit(conn, action, entity, entity_id, details=""):
@@ -111,11 +129,28 @@ def get_fee_status(conn, student, term):
 
 @app.before_request
 def require_login():
-    allowed = {"login", "static", "serve_photo", "api_report"}
+    allowed = {
+        "login", "static", "serve_photo", "api_report",
+        "academic_features.apply_admission", "academic_features.admission_status",
+    }
     if request.endpoint in allowed or request.endpoint is None:
         return
     if not session.get("user_id"):
         return redirect(url_for("login"))
+    if session.get("role") not in {"admin", "head_teacher", "academic", "teacher"}:
+        abort(403)
+    manager_endpoints = {
+        "compute_rankings", "update_report", "promote_class",
+        "academic_features.add_subject", "academic_features.add_syllabus",
+        "academic_features.add_lesson_timetable",
+        "academic_features.delete_lesson_timetable",
+        "academic_features.announcements", "academic_features.scholarships",
+        "academic_features.analytics", "academic_features.grade_assignment_submission",
+    }
+    if request.endpoint in manager_endpoints and session.get("role") not in {
+        "admin", "head_teacher", "academic"
+    }:
+        abort(403)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -164,6 +199,14 @@ def dashboard():
         ORDER BY class_name, stream
     """).fetchall()
 
+    student_stats = conn.execute("""
+        SELECT COUNT(*) AS total,
+               COUNT(*) FILTER (WHERE status = 'Active') AS active,
+               COUNT(*) FILTER (WHERE gender = 'Male' AND status = 'Active') AS male,
+               COUNT(*) FILTER (WHERE gender = 'Female' AND status = 'Active') AS female
+        FROM students
+    """).fetchone()
+
     classes = sorted({r["class_name"] for r in class_rows})
     streams = sorted({
         r["stream"] for r in class_rows
@@ -190,19 +233,6 @@ def dashboard():
             enriched.append(d)
         reports = enriched
 
-    subjects = conn.execute("SELECT * FROM subjects ORDER BY id").fetchall()
-    
-    existing_marks = {}
-    if selected_class and selected_stream:
-        rows = conn.execute("""
-            SELECT r.student_id, r.subject, r.marks
-            FROM results r
-            JOIN students s ON s.id = r.student_id
-            WHERE s.class_name=? AND s.stream=? AND r.term=? AND r.exam_type='End of Term'
-        """, (selected_class, selected_stream, selected_term)).fetchall()
-        for r in rows:
-            existing_marks[(r["student_id"], r["subject"])] = r["marks"]
-
     conn.close()
     return render_template(
         "dashboard.html",
@@ -212,8 +242,7 @@ def dashboard():
         selected_stream=selected_stream,
         selected_term=selected_term,
         reports=reports,
-        subjects=subjects,
-        existing_marks=existing_marks,
+        student_stats=student_stats,
     )
 
 

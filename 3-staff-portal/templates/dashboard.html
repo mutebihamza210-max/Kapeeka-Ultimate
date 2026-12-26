@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if announcements %}
+<h2>School Announcements</h2>
+{% for announcement in announcements %}
+<article class="card"><h3>{{ announcement.title }}</h3><p style="white-space:pre-wrap;">{{ announcement.body }}</p><small class="muted">Posted {{ announcement.created_at }} by {{ announcement.created_by }}</small></article>
+{% endfor %}
+{% endif %}
+
 <!-- Top filter: Class & Stream -->
 <div class="toolbar" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:end;">
   <h2>Select Class &amp; Stream</h2>

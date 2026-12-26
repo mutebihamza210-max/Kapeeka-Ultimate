@@ -1,18 +1,27 @@
 from flask import (
     Flask, render_template, request, redirect, url_for,
-    flash, session, send_from_directory
+    flash, session, send_from_directory, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-import sqlite3
 import os
+import hashlib
+import hmac
 from datetime import date
+from db_pg import get_db
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "staff-portal-secret-key")
+master_secret = os.environ.get("SECRET_KEY")
+if master_secret:
+    app.secret_key = hmac.new(
+        master_secret.encode("utf-8"), b"kapeeka-staff-portal",
+        hashlib.sha256,
+    ).digest()
+else:
+    app.secret_key = os.urandom(32)
+    app.logger.warning("SECRET_KEY is unset; Staff Portal sessions reset on restart.")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
-DB_PATH = os.path.join(ROOT_DIR, "kapeeka.db")
 PHOTO_DIR = os.path.join(ROOT_DIR, "shared_photos")
 
 SCHOOL_NAME = "Kapeeka High School"
@@ -22,7 +31,7 @@ SCHOOL_MOTTO = "We Embrace Victory"
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=False,  # Set True once accessed only via HTTPS
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
     PERMANENT_SESSION_LIFETIME=1800,
 )
 
@@ -36,14 +45,11 @@ def add_security_headers(response):
 
 @app.context_processor
 def inject_school():
-    return dict(school_name=SCHOOL_NAME, school_motto=SCHOOL_MOTTO)
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return dict(
+        school_name=SCHOOL_NAME,
+        school_motto=SCHOOL_MOTTO,
+        academic_app_url=os.environ.get("ACADEMIC_APP_URL", "http://127.0.0.1:5001"),
+    )
 
 
 def log_audit(conn, action, entity, entity_id, details=""):
@@ -74,6 +80,12 @@ def require_login():
         return
     if not session.get("user_id"):
         return redirect(url_for("login"))
+    if session.get("role") not in {"admin", "head_teacher", "academic", "teacher", "staff"}:
+        abort(403)
+    if request.endpoint in {"delete_result", "delete_timetable"} and session.get("role") not in {
+        "admin", "head_teacher", "academic"
+    }:
+        abort(403)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -158,8 +170,17 @@ def dashboard():
         SELECT * FROM timetables
         ORDER BY exam_date DESC, start_time DESC LIMIT 25
     """).fetchall()
-    
-        # Existing marks map: {(student_id, subject): marks}
+    announcements = conn.execute(
+        """
+        SELECT title, body, created_by, created_at, expires_at
+        FROM announcements
+        WHERE published = TRUE AND audience IN ('all','staff')
+          AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
+        ORDER BY created_at DESC LIMIT 10
+        """
+    ).fetchall()
+
+    # Existing marks map: {(student_id, subject): marks}
     existing_marks = {}
     if selected_class and selected_stream:
         rows = conn.execute("""
@@ -179,6 +200,7 @@ def dashboard():
         subjects=subjects,
         recent_results=recent_results,
         timetables=timetables,
+        announcements=announcements,
         classes=classes,
         streams=streams,
         selected_class=selected_class,

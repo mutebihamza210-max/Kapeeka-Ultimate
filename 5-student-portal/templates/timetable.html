@@ -3,6 +3,18 @@
 
 <h2>Exams &amp; Tests Timetable — {{ student.class_name }} ({{ student.stream }})</h2>
 
+<h3>Weekly Class Timetable</h3>
+{% if lesson_rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Venue</th><th>Term</th></tr></thead>
+  <tbody>{% for lesson in lesson_rows %}<tr>
+    <td>{{ ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][lesson.weekday] }}</td>
+    <td>{{ lesson.starts_at }} – {{ lesson.ends_at }}</td><td>{{ lesson.subject }}</td>
+    <td>{{ lesson.teacher_name }}</td><td>{{ lesson.venue }}</td><td>{{ lesson.term }} {{ lesson.academic_year }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">No weekly class timetable is available for the current term.</p>{% endif %}
+
 <h3>Upcoming ({{ upcoming|length }})</h3>
 {% if upcoming %}
 <div class="table-wrap">

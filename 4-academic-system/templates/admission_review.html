@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Review Application{% endblock %}
+{% block content %}
+<h2>Review {{ application.application_no }}</h2>
+<div class="card">
+  <h3>{{ application.applicant_name }} ({{ application.age }})</h3>
+  <p>{{ application.gender or "Gender unrecorded" }} · {{ application.religion or "Religion unrecorded" }} · {{ application.requested_class }} ({{ application.requested_stream }}) · {{ application.requested_residence }}</p>
+  <p>Requested: {{ application.admission_term }}, {{ application.admission_year }} · Previous school: {{ application.previous_school or "Not provided" }}</p>
+  <p>Parent/guardian: {{ application.guardian_name }} · {{ application.guardian_phone }} · {{ application.guardian_email }}</p>
+  <h3>Supporting documents</h3>
+  <ul>{% for document in documents %}
+    <li><a href="{{ url_for('academic_features.download_admission_document', document_id=document.id) }}">{{ document.original_name }}</a> ({{ (document.size_bytes / 1024)|round|int }} KB)</li>
+  {% else %}<li>No documents were uploaded.</li>{% endfor %}</ul>
+</div>
+<form method="post" class="card form">
+  <label>Decision
+    <select name="application_status">
+      <option value="Under Review" {% if application.application_status == "Under Review" %}selected{% endif %}>Under Review</option>
+      <option value="Accepted" {% if application.application_status == "Accepted" %}selected{% endif %}>Accept and enroll</option>
+      <option value="Rejected" {% if application.application_status == "Rejected" %}selected{% endif %}>Rejected</option>
+    </select>
+  </label>
+  <label>Message for applicant <textarea name="reviewer_notes" rows="4">{{ application.reviewer_notes or "" }}</textarea></label>
+  {% if application.student_id %}<p>This applicant is already enrolled as student ID {{ application.student_id }}.</p>{% endif %}
+  <button type="submit">Save decision</button>
+</form>
+{% endblock %}

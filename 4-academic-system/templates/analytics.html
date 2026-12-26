@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Academic Analytics{% endblock %}
+{% block content %}
+<div class="toolbar"><h2>Performance &amp; Attendance Analytics</h2>
+  <form method="get" class="inline-form"><label>Term <select name="term">{% for item in ["Term 1","Term 2","Term 3"] %}<option {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label><button type="submit">Apply</button></form>
+</div>
+<p>Potentially at-risk students are flagged using a term average below {{ mark_threshold }}% or at least five attendance records in the last {{ attendance_window_days }} days with attendance below {{ attendance_threshold }}%.</p>
+<div class="card"><h3>At risk ({{ at_risk|length }})</h3>
+{% if at_risk %}<div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Average</th><th>Attendance</th><th>Reason</th></tr></thead><tbody>
+{% for student in at_risk %}<tr><td>{{ student.full_name }} ({{ student.reg_no }})</td><td>{{ student.class_name }} ({{ student.stream }})</td><td>{{ student.average_marks if student.average_marks is not none else "No marks" }}</td><td>{{ student.attendance_rate if student.attendance_rate is not none else "No attendance" }}%</td><td>{{ student.risk_reasons|join("; ") }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No students meet the current risk rules.</p>{% endif %}
+</div>
+<h3>All active students ({{ students|length }})</h3>
+<div class="table-wrap"><table><thead><tr><th>Reg No</th><th>Student</th><th>Class</th><th>Average</th><th>Attendance records (30d)</th><th>Attendance rate</th></tr></thead><tbody>
+{% for student in students %}<tr><td>{{ student.reg_no }}</td><td>{{ student.full_name }}</td><td>{{ student.class_name }} ({{ student.stream }})</td><td>{{ student.average_marks if student.average_marks is not none else "—" }}</td><td>{{ student.attendance_sessions }}</td><td>{{ student.attendance_rate if student.attendance_rate is not none else "—" }}{% if student.attendance_rate is not none %}%{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No active students found.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

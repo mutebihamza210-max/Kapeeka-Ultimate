@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<h2>Assignments &amp; Submissions</h2>
+<form method="post" class="card form">
+  <div class="inline-form">
+    <label>Class <input name="class_name" required></label>
+    <label>Stream <input name="stream" value="All"></label>
+    <label>Subject <select name="subject" required>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select></label>
+    <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+  </div>
+  <label>Title <input name="title" required></label>
+  <label>Instructions <textarea name="instructions" rows="4" required></textarea></label>
+  <div class="inline-form">
+    <label>Submission type <select name="submission_type"><option value="text">Written answer</option><option value="file">File</option><option value="text_or_file">Written answer or file</option></select></label>
+    <label>Due date and time <input type="datetime-local" name="due_at"></label>
+    <label>Maximum score <input type="number" min="1" max="10000" name="max_score" value="100" required></label>
+  </div>
+  <button type="submit">Publish assignment</button>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Assignment</th><th>Class / subject</th><th>Due</th><th>Submissions</th><th></th></tr></thead><tbody>
+{% for assignment in assignments %}<tr><td><strong>{{ assignment.title }}</strong><br>{{ assignment.instructions }}</td><td>{{ assignment.class_name }} ({{ assignment.stream }}) · {{ assignment.subject }} · {{ assignment.term }}</td><td>{{ assignment.due_at or "No deadline" }}</td><td>{{ assignment.submission_count }}</td><td><a href="{{ url_for('academic_features.assignment_submissions', assignment_id=assignment.id) }}">Review</a></td></tr>
+{% else %}<tr><td colspan="5" class="empty">No assignments created.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
