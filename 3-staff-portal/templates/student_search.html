@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Search Students — {{ school_name }}{% endblock %}
+{% block portal_name %}Staff / Teacher Portal{% endblock %}
+{% block content %}
+
+<style>
+  .section-tabs { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .section-tab {
+    padding:8px 18px; border-radius:8px; text-decoration:none; font-weight:700;
+    border:2px solid #1B365D; color:#1B365D; background:#fff;
+  }
+  .section-tab.active { background:#1B365D; color:#fff; }
+</style>
+
+<div class="section-tabs">
+  <a class="section-tab {% if section == 'nursery' %}active{% endif %}"
+     href="{{ url_for('search_students', section='nursery', q=q) }}">Nursery</a>
+  <a class="section-tab {% if section == 'all' %}active{% endif %}"
+     href="{{ url_for('search_students', section='all', q=q) }}">All Nursery &amp; Primary</a>
+  <a class="section-tab {% if section == 'lower' %}active{% endif %}"
+     href="{{ url_for('search_students', section='lower', q=q) }}">Lower Primary (P.1 – P.3)</a>
+  <a class="section-tab {% if section == 'upper' %}active{% endif %}"
+     href="{{ url_for('search_students', section='upper', q=q) }}">Upper Primary (P.4 – P.7)</a>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0;">Search Student by Name &amp; Add Marks</h2>
+  <p class="muted" style="margin-top:0;">Type a student's name, Reg No, or LIN to quickly enter marks for Beginning of Term (B.O.T), Mid-Term, or End of Term (E.O.T). Subjects and grading match the Academic System automatically.</p>
+  <form method="get" class="inline-form">
+    <input type="hidden" name="section" value="{{ section }}">
+    <label style="flex:1;min-width:260px;">Student Name, Reg No, Pay Code, or LIN
+      <input type="search" name="q" value="{{ q }}" placeholder="e.g. Nassuna or KHS/2026/001..." style="width:100%;" autofocus>
+    </label>
+    <button type="submit" class="primary">Search</button>
+    <a class="btn btn-secondary" href="{{ url_for('search_students', section=section) }}">Show All</a>
+  </form>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Reg No / LIN</th>
+        <th>Student Name</th>
+        <th>Add Mark (Synced with Academic System)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td><strong>{{ s.class_name }}</strong><br><small class="muted">{{ s.stream }}</small></td>
+        <td>
+          <code>{{ s.reg_no }}</code>
+          {% if s.lin %}<br><small class="muted">LIN: {{ s.lin }}</small>{% endif %}
+        </td>
+        <td>
+          <strong>{{ s.full_name }}</strong><br>
+          <small class="muted">{{ "Nursery" if s.is_nursery else ("Lower Primary (P.1–P.3)" if s.is_lower else "Upper Primary (P.4–P.7)") }}</small>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('add_result') }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="hidden" name="student_id" value="{{ s.id }}">
+            <input type="hidden" name="redirect_to" value="search">
+            <input type="hidden" name="back_q" value="{{ q }}">
+            <select name="subject" required style="padding:5px;">
+              {% for sub in s.subjects %}
+                <option value="{{ sub }}">{{ sub }}</option>
+              {% endfor %}
+            </select>
+            <select name="term" style="padding:5px;">
+              {% for t in terms %}<option>{{ t }}</option>{% endfor %}
+            </select>
+            <input type="number" name="academic_year" value="{{ current_year }}" min="2000" max="2100" aria-label="Academic year" style="width:92px;padding:5px;">
+            <select name="exam_type" style="padding:5px;">
+              {% for es in exam_sessions %}<option value="{{ es }}">{{ es }}</option>{% endfor %}
+            </select>
+            <input type="number" name="marks" min="0" max="100" placeholder="0-100" required style="width:72px;padding:5px;">
+            <input type="text" name="teacher_remark" placeholder="Remark (optional)" style="width:130px;padding:5px;">
+            <input type="text" name="teacher_initials" placeholder="Initials" style="width:65px;padding:5px;">
+            <button type="submit" class="btn-small">Save Mark</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">No active students match "{{ q }}".</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

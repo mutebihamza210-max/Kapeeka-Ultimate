@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Roll-Call Attendance</h2>
+  <form method="get">
+    <div class="grid-2">
+      <label>Class
+        <select name="class">{% for c in classes %}<option value="{{ c }}" {% if c == sel_class %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      </label>
+      <label>Stream
+        <select name="stream">{% for st in streams %}<option value="{{ st }}" {% if st == sel_stream %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <label>Date
+      <input type="date" name="date" value="{{ att_date }}">
+    </label>
+    <button type="submit" class="btn btn-block">Load Class</button>
+  </form>
+</div>
+
+{% if students %}
+<form method="post">
+  <input type="hidden" name="class_name" value="{{ sel_class }}">
+  <input type="hidden" name="stream" value="{{ sel_stream }}">
+  <input type="hidden" name="attendance_date" value="{{ att_date }}">
+  <div class="card">
+    <h3>{{ sel_class }} ({{ sel_stream }}) · {{ att_date }}</h3>
+    {% for s in students %}
+    <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div>
+        <strong>{{ s.full_name }}</strong><br>
+        <span class="muted">{{ s.reg_no }}</span>
+      </div>
+      <select name="status_{{ s.id }}" style="width:125px;margin:0;padding:6px;">
+        {% for opt in ['Present','Absent','Late','Excused'] %}
+          <option value="{{ opt }}" {% if s.att_status == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-teal btn-block" style="margin-top:12px;">Save Attendance</button>
+  </div>
+</form>
+{% else %}
+<div class="card"><p class="muted">No active students in {{ sel_class }} ({{ sel_stream }}).</p></div>
+{% endif %}
+{% endblock %}

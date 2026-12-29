@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <h2 style="margin:0;">My Results — {{ selected_term }}</h2>
+    <form method="get" style="margin:0;">
+      <select name="term" onchange="this.form.submit()" style="width:auto;margin:0;padding:6px 10px;">
+        {% for t in terms %}<option {% if t == selected_term %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <div class="muted" style="margin-top:4px;">{{ student.full_name }} · {{ student.class_name }} ({{ student.stream }}){% if student.lin %} · LIN: {{ student.lin }}{% endif %}</div>
+</div>
+
+{% if report and report.total_marks %}
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="label">Position</div>
+    <div class="value">{{ report.position }}/{{ report.out_of }}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">{% if is_lower %}Overall Grade{% else %}Division{% endif %}</div>
+    <div class="value" style="font-size:17px;">{% if is_lower %}{{ report.grade }}{% else %}{{ report.division or 'Ungraded' }}{% endif %}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Subject Scores (Out of 100)</h3>
+  <table class="m-table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th class="num">B.O.T</th>
+        <th class="num">Mid</th>
+        <th class="num">E.O.T</th>
+        <th class="num">Grd</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.subject }}</strong>{% if r.remark %}<br><span class="muted">{{ r.remark }}</span>{% endif %}</td>
+        <td class="num">{{ r.bot if r.bot is not none else '—' }}</td>
+        <td class="num">{{ r.mid if r.mid is not none else '—' }}</td>
+        <td class="num"><strong>{{ r.marks if r.marks is not none else '—' }}</strong></td>
+        <td class="num"><span class="badge gold">{{ r.grade }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if report %}
+<div class="card">
+  <h3>Remarks &amp; Next Term</h3>
+  <p style="margin:4px 0;"><strong>Class Teacher:</strong> {{ report.teacher_comment or '—' }}</p>
+  <p style="margin:4px 0;"><strong>Headteacher:</strong> {{ report.head_comment or '—' }}</p>
+  {% if report.next_term_begins %}<p style="margin:4px 0;"><strong>Next Term Begins:</strong> {{ report.next_term_begins }}</p>{% endif %}
+  {% if is_term_three and report.promotion_status %}
+    <p style="margin:6px 0 0;"><span class="badge green">Term 3 Promotion: {{ report.promotion_status }}</span></p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

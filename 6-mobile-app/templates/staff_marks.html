@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs" style="grid-template-columns:repeat(4, 1fr);">
+  <a href="{{ url_for('staff_marks', section='all', q=q) }}" class="tab {% if section == 'all' %}active{% endif %}">All</a>
+  <a href="{{ url_for('staff_marks', section='nursery', q=q) }}" class="tab {% if section == 'nursery' %}active{% endif %}">Nursery</a>
+  <a href="{{ url_for('staff_marks', section='lower', q=q) }}" class="tab {% if section == 'lower' %}active{% endif %}">P.1–P.3</a>
+  <a href="{{ url_for('staff_marks', section='upper', q=q) }}" class="tab {% if section == 'upper' %}active{% endif %}">P.4–P.7</a>
+</div>
+
+<div class="card">
+  <h2>Search Student &amp; Add Marks</h2>
+  <form method="get">
+    <input type="hidden" name="section" value="{{ section }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Student name, Reg No, or LIN..." autofocus>
+    <button type="submit" class="btn btn-block" style="margin-top:8px;">Search</button>
+  </form>
+</div>
+
+{% for s in students %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:start;">
+    <div>
+      <strong>{{ s.full_name }}</strong><br>
+      <span class="muted">{{ s.class_name }} ({{ s.stream }}) · {{ s.reg_no }}{% if s.lin %} · LIN: {{ s.lin }}{% endif %}</span>
+    </div>
+    <span class="badge">{{ "Nursery" if s.is_nursery else ("P.1–P.3" if s.is_lower else "P.4–P.7") }}</span>
+  </div>
+  <form method="post" style="margin-top:10px;">
+    <input type="hidden" name="student_id" value="{{ s.id }}">
+    <input type="hidden" name="back_q" value="{{ q }}">
+    <input type="hidden" name="back_section" value="{{ section }}">
+    <label>Subject
+      <select name="subject" required>
+        {% for sub in s.subjects %}<option value="{{ sub }}">{{ sub }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="grid-2">
+      <label>Term
+        <select name="term">{% for t in terms %}<option>{{ t }}</option>{% endfor %}</select>
+      </label>
+      <label>Exam Session
+        <select name="exam_type">{% for es in exam_sessions %}<option value="{{ es }}">{{ es }}</option>{% endfor %}</select>
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Marks (0–100)
+        <input type="number" name="marks" min="0" max="100" required placeholder="e.g. 84">
+      </label>
+      <label>Tr's Initials
+        <input type="text" name="teacher_initials" placeholder="e.g. J.K.">
+      </label>
+    </div>
+    <label>Teacher's Remark (optional)
+      <input type="text" name="teacher_remark" placeholder="Auto-filled if blank">
+    </label>
+    <button type="submit" class="btn btn-teal btn-block">Save Mark</button>
+  </form>
+</div>
+{% else %}
+<div class="card"><p class="muted">No active students match "{{ q }}".</p></div>
+{% endfor %}
+{% endblock %}

@@ -1,20 +1,28 @@
 @echo off
-title Kapeeka Ultimate — Legacy SQLite Restore
-echo This restores an old SQLite backup only. It does not restore PostgreSQL.
-echo For PostgreSQL, extract postgres.dump from the ZIP and restore that file with pgAdmin.
-echo WARNING: Stop all running Kapeeka servers first!
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+title Kapeeka Ultimate — SQLite Restore
+echo WARNING: Stop all running Kapeeka servers before restoring!
 pause
 
-set /p BK="Enter full path to backup folder (e.g. D:\Kapeeka Ultimate\backups\backup_20261223_120000): "
+set /p BK="Enter the full path to the backup folder under %ROOT%\backups: "
 if not exist "%BK%\kapeeka.db" (
   echo Invalid backup folder: kapeeka.db not found.
   pause
-  exit /b
+  exit /b 1
 )
 
-copy /Y "%BK%\kapeeka.db" "D:\Kapeeka Ultimate\kapeeka.db"
-if exist "%BK%\shared_photos" (
-  xcopy /E /I /Y "%BK%\shared_photos" "D:\Kapeeka Ultimate\shared_photos"
+copy /Y "%BK%\kapeeka.db" "%ROOT%\kapeeka.db"
+if exist "%BK%\kapeeka_sms.db" (
+  copy /Y "%BK%\kapeeka_sms.db" "%ROOT%\kapeeka_sms.db"
 )
-echo Restore completed.
+if exist "%BK%\shared_photos" (
+  xcopy /E /I /Y "%BK%\shared_photos" "%ROOT%\shared_photos"
+)
+set "PRIVATE_TARGET=%PRIVATE_UPLOAD_DIR%"
+if not defined PRIVATE_TARGET set "PRIVATE_TARGET=%ROOT%\private_uploads"
+if exist "%BK%\private_uploads" (
+  xcopy /E /I /Y "%BK%\private_uploads" "%PRIVATE_TARGET%"
+)
+echo SQLite restore completed.
 pause

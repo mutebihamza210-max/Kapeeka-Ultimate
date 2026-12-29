@@ -1,74 +1,115 @@
-:root { color-scheme: light only; }
-* { box-sizing: border-box; }
-html, body {
-  background: #f4f6f8 !important;
-  color: #1f2937 !important;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  margin: 0; padding: 16px;
+/* Academic page layouts that extend the shared school theme. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
 }
-header {
-  display: flex; justify-content: space-between; align-items: center;
-  flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
-  border-bottom: 2px solid #e5e7eb; padding-bottom: 12px;
-}
-header h1 { font-size: 20px; margin: 0; }
-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-nav a { text-decoration: none; color: #2563eb; font-weight: 600; font-size: 14px; }
-main { max-width: 1250px; margin: 0 auto; }
-h2 { font-size: 17px; margin: 20px 0 8px; }
-.card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.06); margin-bottom: 18px; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
-.inline-form { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
-.inline-form label { font-size: 12px; font-weight: 600; color: #6b7280; display: flex; flex-direction: column; gap: 4px; }
-.inline-form select, .inline-form input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
-.form label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
-.form input, .form select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
-button { padding: 10px 18px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; font-size: 15px; cursor: pointer; }
-button.danger { background: #dc2626; padding: 5px 10px; font-size: 12px; }
-.btn { display: inline-block; background: #15803d; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; border: 0; cursor: pointer; }
-.btn-small { background: #e0e7ff; color: #1e40af; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 0; cursor: pointer; text-decoration: none; display: inline-block; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; margin: 8px 0 24px; font-size: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
-th, td { padding: 9px 8px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
-th { background: #f9fafb; font-size: 12px; text-transform: uppercase; color: #6b7280; }
-.flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; background: #fef3c7; }
-.flash.success { background: #d1fae5; color: #065f46; }
-.flash.error { background: #fee2e2; color: #991b1b; }
-.muted { color: #6b7280; font-size: 14px; }
-.empty { color: #6b7280; font-style: italic; padding: 12px 0; }
-.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; font-weight: 600; background: #e5e7eb; }
-.tag.newcomer { background: #fef3c7; color: #92400e; }
-.tag.ongoing { background: #d1fae5; color: #065f46; }
-code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
 
-/* Report Card */
-.report-card {
-  background: #fff; padding: 28px; border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.08); max-width: 900px; margin: 0 auto;
+.toolbar h2 { margin-top: 0; }
+.toolbar > div { flex: 1 1 320px; }
+.toolbar .inline-form { flex: 0 1 auto; }
+.inline-form label { display: flex; flex-direction: column; gap: 5px; }
+.form > label { display: block; margin-bottom: 14px; }
+.form textarea { width: 100%; }
+
+.cards,
+.centre-metrics,
+.centre-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
 }
+
+.cards > .card,
+.centre-metrics > .card { margin: 0; }
+
+.cards > .card strong,
+.centre-metrics > .card strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--brand-navy);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.centre-link {
+  display: flex;
+  min-height: 160px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--brand-emerald);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-main);
+  text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.centre-link:nth-child(3n + 2) { border-top-color: var(--brand-navy); }
+.centre-link:nth-child(3n) { border-top-color: var(--brand-gold-bright); }
+.centre-link:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.centre-link h3 { margin: 2px 0 8px; color: var(--brand-navy); font-size: 16px; }
+.centre-link p { margin: 0 0 14px; color: var(--text-muted); font-size: 13.5px; }
+.centre-link span { margin-top: auto; color: var(--brand-emerald-dark); font-size: 13px; font-weight: 700; }
+.centre-link-feature { background: linear-gradient(135deg, #f0fdfa, #fff); }
+
+.portfolio-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.portfolio-form label { display: grid; gap: 6px; }
+.portfolio-form input,
+.portfolio-form select,
+.portfolio-form textarea { width: 100%; }
+.portfolio-form .wide { grid-column: 1 / -1; }
+
+.report-card {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: var(--shadow-md);
+}
+
 .rc-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .rc-header h1 { margin: 0; font-size: 22px; }
-.rc-header p { margin: 2px 0 0; font-size: 13px; color: #4b5563; }
+.rc-header p { margin: 2px 0 0; color: #4b5563; font-size: 13px; }
 .rc-header h2 { margin: 0; font-size: 18px; letter-spacing: .06em; }
-.report-card hr { border: 0; border-top: 1px solid #d1d5db; margin: 14px 0; }
-.report-card table.plain { box-shadow: none; border-radius: 0; margin: 6px 0 12px; font-size: 14px; }
-.report-card table.plain th, .report-card table.plain td { border: 0; padding: 4px 8px; }
-.report-card table.plain th { color: #6b7280; width: 150px; text-transform: none; font-size: 13px; }
-.rc-table { box-shadow: none; border: 1px solid #e5e7eb; border-radius: 0; margin: 12px 0; }
-.rc-table th, .rc-table td { border-bottom: 1px solid #e5e7eb; padding: 7px 8px; }
-.rc-table th { background: #f9fafb; }
-.num { text-align: right; }
-.rc-summary table.plain { max-width: 500px; }
+.report-card hr { margin: 14px 0; border: 0; border-top: 1px solid #d1d5db; }
+.report-card table.plain { max-width: 500px; margin: 6px 0 12px; box-shadow: none; }
+.report-card table.plain th,
+.report-card table.plain td { padding: 4px 8px; border: 0; }
+.report-card table.plain th { width: 150px; color: var(--text-muted); font-size: 13px; text-transform: none; }
+.rc-table { margin: 12px 0; border: 1px solid var(--border); box-shadow: none; }
+.rc-table th,
+.rc-table td { padding: 7px 8px; }
 .rc-comments { margin: 16px 0; font-size: 14px; }
 .rc-comments p { margin: 6px 0; }
 .rc-signatures { display: flex; justify-content: space-between; gap: 24px; margin-top: 34px; font-size: 13px; }
 .rc-signatures p { margin: 0; }
-.rc-signatures p:first-child { margin-bottom: 2px; }
+
+@media (max-width: 700px) {
+  .toolbar { align-items: stretch; }
+  .toolbar .inline-form { width: 100%; }
+  .portfolio-form { grid-template-columns: 1fr; }
+  .portfolio-form .wide { grid-column: auto; }
+  .report-card { padding: 18px 14px; }
+  .rc-signatures { flex-direction: column; gap: 18px; }
+}
 
 @media print {
-  body > header, nav, .no-print, .flash { display: none !important; }
-  body { background: #fff !important; padding: 0; }
-  main { max-width: none; }
-  .report-card { box-shadow: none; padding: 0; max-width: none; }
+  .report-card { max-width: none; padding: 0; border: 0; box-shadow: none; }
+  .report-card .table-wrap { overflow: visible; }
   @page { margin: 12mm; }
 }

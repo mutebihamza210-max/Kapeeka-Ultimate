@@ -1,10 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Attendance{% endblock %}
 {% block content %}
-<h2>My Attendance</h2>
-{% if alerts %}<div class="card"><h3>Absence alerts</h3>{% for alert in alerts %}<p>{{ alert.attendance_date }} — {{ alert.alert_text }} ({{ alert.status }})</p>{% endfor %}</div>{% endif %}
-<div class="table-wrap"><table><thead><tr><th>Date</th><th>Status</th><th>Notes</th></tr></thead><tbody>
-{% for record in records %}<tr><td>{{ record.attendance_date }}</td><td>{{ record.status }}</td><td>{{ record.notes }}</td></tr>
-{% else %}<tr><td colspan="3" class="empty">No attendance has been recorded yet.</td></tr>{% endfor %}
-</tbody></table></div>
+<h2>Attendance Records</h2>
+{% if alerts %}<div class="card"><h3>Absence Alerts</h3>{% for a in alerts %}<p><span class="tag overdue">{{ a.status }}</span> {{ a.attendance_date }} — {{ a.alert_text }}</p>{% endfor %}</div>{% endif %}
+<table><thead><tr><th>Date</th><th>Status</th><th>Notes</th></tr></thead><tbody>{% for r in records %}<tr><td>{{ r.attendance_date }}</td><td><span class="tag {% if r.status=='Present' %}success{% else %}overdue{% endif %}">{{ r.status }}</span></td><td>{{ r.notes or "—" }}</td></tr>{% else %}<tr><td colspan="3" class="empty">No attendance records.</td></tr>{% endfor %}</tbody></table>
 {% endblock %}

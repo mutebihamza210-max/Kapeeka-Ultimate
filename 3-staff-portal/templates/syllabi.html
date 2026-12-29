@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Syllabi — Teacher Portal{% endblock %}
+{% block portal_name %}Staff / Teacher Portal{% endblock %}
+{% block content %}
+<h2>Published Syllabi</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Class</th><th>Subject</th><th>Term</th><th>Title</th><th>Updated</th></tr></thead>
+  <tbody>
+    {% for s in syllabi %}
+    <tr>
+      <td>{{ s.class_name }} ({{ s.stream }})</td>
+      <td><strong>{{ s.subject }}</strong></td>
+      <td>{{ s.term }}</td>
+      <td>{{ s.title }}<div class="muted" style="font-size:12px;">{{ (s.content or '')[:180] }}</div></td>
+      <td class="muted">{{ (s.updated_at or '')[:10] }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">No published syllabi available yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

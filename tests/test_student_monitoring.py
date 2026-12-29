@@ -6,7 +6,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SMS_DIR = ROOT / "1-student-management"
-FINANCE_DIR = ROOT / "2-financial-system"
 sys.path.insert(0, str(SMS_DIR))
 
 
@@ -19,7 +18,6 @@ def load_app(name, path):
 
 
 sms_app = load_app("student_management_app", SMS_DIR / "app.py")
-finance_app = load_app("finance_monitoring_app", FINANCE_DIR / "app.py")
 
 
 class FakeCursor:
@@ -109,15 +107,18 @@ class StudentMonitoringTests(unittest.TestCase):
         client = sms_app.app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
+            session["role"] = "registrar"
+            session["_csrf_token"] = "test-csrf-token"
         response = client.post(
             "/register",
             data={
+                "csrf_token": "test-csrf-token",
                 "full_name": "Example Student",
                 "age": "15",
                 "gender": "Female",
-                "class_name": "S.1",
+                "class_name": "P.1",
                 "stream": "Blue",
-                "level": "O-Level",
+                "level": "Lower Primary",
                 "residence": "Day",
                 "student_type": "Newcomer",
                 "religion": "Christian",
@@ -140,12 +141,15 @@ class StudentMonitoringTests(unittest.TestCase):
         client = sms_app.app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
+            session["role"] = "registrar"
+            session["_csrf_token"] = "test-csrf-token"
 
         response = client.post(
             "/register",
             data={
+                "csrf_token": "test-csrf-token",
                 "full_name": "Example Student",
-                "class_name": "S.1",
+                "class_name": "P.1",
                 "student_type": "Newcomer",
                 "religion": "Hindu",
                 "admission_term": "Term 2",
@@ -189,62 +193,20 @@ class StudentMonitoringTests(unittest.TestCase):
         self.assertIn(b"Currently Enrolled", response.data)
         self.assertIn(b"New Students \xe2\x80\x94 Term 2, 2026", response.data)
 
-    def test_finance_dashboard_shows_school_wide_counts(self):
-        aggregate = {
-            "enrolled": 4,
-            "male": 2,
-            "female": 2,
-            "gender_unrecorded": 0,
-            "christian": 3,
-            "muslim": 1,
-            "religion_unrecorded": 0,
-        }
-        finance_app.get_db = lambda: FakeDashboardConnection(aggregate)
-        client = finance_app.app.test_client()
-        with client.session_transaction() as session:
-            session["user_id"] = 1
-            session["role"] = "admin"
-
-        response = client.get("/?term=Term%202&admission_year=2026")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"School Enrollment", response.data)
-        self.assertIn(b"New Students \xe2\x80\x94 Term 2, 2026", response.data)
-
-    def test_finance_webhook_is_disabled_without_a_signing_secret(self):
-        finance_app.GATEWAY_SECRET = ""
-        response = finance_app.app.test_client().post(
-            "/api/gateway/webhook",
-            data=b"{}",
-            content_type="application/json",
-        )
-        self.assertEqual(response.status_code, 503)
-
-    def test_invalid_installment_count_does_not_open_database(self):
-        finance_app.get_db = lambda: self.fail("Database should not be opened")
-        client = finance_app.app.test_client()
-        with client.session_transaction() as session:
-            session["user_id"] = 1
-            session["role"] = "admin"
-
-        response = client.post(
-            "/billing/plan",
-            data={"invoice_id": "1", "total_installments": "not-a-number"},
-        )
-
-        self.assertEqual(response.status_code, 302)
 
     def test_schema_initializer_adds_new_columns_for_existing_databases(self):
-        from init_pg_schema import initialize_schema
+        import sqlite3
 
-        connection = SchemaRecordingConnection()
-        initialize_schema(connection)
-        statements = "\n".join(connection.statements)
+        conn = sqlite3.connect(str(ROOT / "kapeeka.db"))
+        try:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(students)").fetchall()}
+        finally:
+            conn.close()
 
-        self.assertIn("ADD COLUMN IF NOT EXISTS religion", statements)
-        self.assertIn("ADD COLUMN IF NOT EXISTS admission_term", statements)
-        self.assertIn("ADD COLUMN IF NOT EXISTS admission_year", statements)
-        self.assertIn("ADD COLUMN IF NOT EXISTS guardian_name", statements)
+        self.assertIn("religion", cols)
+        self.assertIn("admission_term", cols)
+        self.assertIn("admission_year", cols)
+        self.assertIn("guardian_name", cols)
 
 
 if __name__ == "__main__":

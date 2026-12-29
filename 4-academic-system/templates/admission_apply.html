@@ -17,7 +17,7 @@
     </label>
   </div>
   <div class="inline-form">
-    <label>Requested class <input name="requested_class" required placeholder="e.g. S.1"></label>
+    <label>Requested class <select name="requested_class" required><option value="">Select class</option>{% for class_name in classes %}<option value="{{ class_name }}">{{ class_name }}</option>{% endfor %}</select></label>
     <label>Stream <input name="requested_stream" value="Main"></label>
     <label>Residence
       <select name="requested_residence" required><option>Day</option><option>Boarding</option></select>

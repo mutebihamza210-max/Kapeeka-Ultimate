@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block portal_name %}Student Portal{% endblock %}
+{% block content %}
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+  <div>
+    <h2 style="margin:0;">{{ student.full_name }}</h2>
+    <p class="muted" style="margin:4px 0 0;"><code>{{ student.reg_no }}</code> {% if student.pay_code %}· <code>Pay Code: {{ student.pay_code }}</code>{% endif %} · {{ student.class_name }} ({{ student.stream }}) · {{ student.residence }}</p>
+  </div>
+  <div class="no-print" style="display:flex;gap:8px;">
+    <a class="btn-small" href="{{ url_for('fee_statement') }}">Fee Statement</a>
+    <a class="btn-small btn-secondary" href="{{ url_for('change_password') }}">Change Password</a>
+    <button type="button" class="btn-small btn-secondary" onclick="window.print()">Print</button>
+  </div>
+</div>
+
+<section class="kpi-grid">
+  <div class="card"><h3>Attendance Rate</h3><p>{% if att_rate is not none %}{{ att_rate }}%{% else %}—{% endif %}</p></div>
+  <div class="card"><h3>Latest Average</h3><p>{% if latest_report %}{{ latest_report.average_marks }}%{% else %}—{% endif %}</p></div>
+  <div class="card"><h3>Fees Paid</h3><p>UGX {{ "{:,.0f}".format(paid) }}</p></div>
+  <div class="card"><h3>Balance Due</h3><p>UGX {{ "{:,.0f}".format(balance) }}</p></div>
+</section>
+
+<div class="card">
+  <h2 style="margin-top:0;">Personal &amp; Guardian Details</h2>
+  <table><tbody>
+    <tr><th>Level / Class</th><td>{{ student.level }} — {{ student.class_name }} ({{ student.stream }})</td></tr>
+    <tr><th>Status</th><td><span class="tag {{ student.status|lower }}">{{ student.status }}</span></td></tr>
+    <tr><th>Guardian Name</th><td>{{ student.guardian_name or '—' }}</td></tr>
+    <tr><th>Guardian Phone</th><td>{{ student.guardian_phone or '—' }}</td></tr>
+    <tr><th>Guardian Email</th><td>{{ student.guardian_email or '—' }}</td></tr>
+    <tr><th>Date Registered</th><td>{{ (student.created_at or '')[:10] or '—' }}</td></tr>
+  </tbody></table>
+</div>
+{% endblock %}

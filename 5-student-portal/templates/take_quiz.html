@@ -1,16 +1,18 @@
 {% extends "base.html" %}
-{% block title %}{{ quiz.title }}{% endblock %}
 {% block content %}
+<p><a href="{{ url_for('portal_features.quizzes') }}">← Back to Quizzes</a></p>
 <h2>{{ quiz.title }}</h2>
-<div class="card"><p>{{ quiz.instructions }}</p><p>{{ quiz.subject }} · {{ quiz.term }}</p></div>
+<div class="card"><p>{{ quiz.instructions }}</p>
 <form method="post" class="form">
-{% for question in questions %}
-<fieldset class="card"><legend>{{ loop.index }}. {{ question.question_text }} ({{ question.points }} point(s))</legend>
-  {% for letter, option in [("A", question.option_a), ("B", question.option_b), ("C", question.option_c), ("D", question.option_d)] %}
-  <label><input type="radio" name="question_{{ question.id }}" value="{{ letter }}"> {{ letter }}. {{ option }}</label>
+  {% for q in questions %}
+  <div class="card">
+    <p><strong>{{ loop.index }}. {{ q.question_text }}</strong> ({{ q.points }} pts)</p>
+    <label style="display:block;"><input type="radio" name="question_{{ q.id }}" value="A"> {{ q.option_a }}</label>
+    <label style="display:block;"><input type="radio" name="question_{{ q.id }}" value="B"> {{ q.option_b }}</label>
+    <label style="display:block;"><input type="radio" name="question_{{ q.id }}" value="C"> {{ q.option_c }}</label>
+    <label style="display:block;"><input type="radio" name="question_{{ q.id }}" value="D"> {{ q.option_d }}</label>
+  </div>
   {% endfor %}
-</fieldset>
-{% endfor %}
-<button type="submit" onclick="return confirm('Submit this quiz? You only have one attempt.');">Submit quiz</button>
-</form>
+  <button type="submit">Submit Quiz (1 attempt only)</button>
+</form></div>
 {% endblock %}

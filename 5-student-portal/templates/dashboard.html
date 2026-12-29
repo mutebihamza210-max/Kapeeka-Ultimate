@@ -1,101 +1,16 @@
 {% extends "base.html" %}
+{% block portal_name %}Student Portal{% endblock %}
+{% block nav %}<a href="{{ url_for('dashboard') }}">Dashboard</a><a href="{{ url_for('results') }}">Results</a><a href="{{ url_for('fees') }}">Fees</a><a href="{{ url_for('timetable') }}">Timetable</a><a href="{{ url_for('portal_features.announcements') }}">Announcements</a><a href="{{ url_for('portal_features.assignments') }}">Assignments</a><a href="{{ url_for('portal_features.quizzes') }}">Quizzes</a><a href="{{ url_for('portal_features.attendance') }}">Attendance</a><a href="{{ url_for('change_password') }}">Password</a>{% endblock %}
 {% block content %}
-
-<div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-  {% if student.photo_filename %}
-    <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}"
-         style="width:60px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;">
-  {% endif %}
-  <div style="flex:1;">
-    <h2 style="margin:0;">{{ student.full_name }}</h2>
-    <p class="muted" style="margin:3px 0 0;">
-      <code>{{ student.reg_no }}</code> · <strong>{{ student.level }}</strong> · {{ student.class_name }} ({{ student.stream }}) · <span class="tag">{{ student.residence }}</span>
-    </p>
-  </div>
+<div class="student-banner">{% if student.photo_filename %}<img src="{{ url_for('serve_photo', filename=student.photo_filename) }}" class="student-photo">{% endif %}
+  <div><h2 style="margin:0;">{{ student.full_name }}</h2><p class="muted"><code>{{ student.reg_no }}</code> · <strong>{{ student.level }}</strong> · {{ student.class_name }} ({{ student.stream }}) · <span class="tag">{{ student.residence }}</span></p></div>
 </div>
-
+<div class="card" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><h3 style="margin:0 0 4px;">Your school journey</h3><p class="muted" style="margin:0;">Keep projects, awards, certificates, creative work, and milestones together.</p></div><a class="btn-small" href="{{ url_for('portal_features.student_portfolio') }}">Open my portfolio</a></div>
 {% set paid_pct = ((fee.paid / fee.total_fees * 100) | round(0) | int) if fee.total_fees > 0 else 0 %}
-<div class="card">
-  <h3>School Fees Clearance ({{ current_term }})</h3>
-  <div class="progress" style="margin:8px 0;" data-pct="{{ paid_pct }}">
-  <span class="{% if fee.cleared %}bg-success{% else %}bg-warn{% endif %}"></span>
-</div>
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;">
-    <span>Total: <strong>{{ fee.total_fees | ugx }}</strong></span>
-    <span>Paid: <strong style="color:var(--success);">{{ fee.paid | ugx }}</strong></span>
-    <span>Balance: <strong class="{% if fee.balance > 0 %}owed{% else %}cleared{% endif %}">{{ fee.balance | ugx }}</strong></span>
-  </div>
-  <p style="margin:10px 0 0;">
-    {% if fee.cleared %}
-      <span class="tag success">✅ CLEARED — Results Access Enabled</span>
-    {% else %}
-      <span class="tag overdue">🔒 OWING — Results Withheld</span>
-    {% endif %}
-  </p>
-</div>
-
-<!-- Quick-Action Tiles -->
-<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
-  <a class="card" href="{{ url_for('results') }}" style="text-decoration:none;">
-    <h3>Results</h3>
-    <p style="font-size:15px;font-weight:600;color:var(--primary);">View Report Card →</p>
-  </a>
-  <a class="card" href="{{ url_for('fees') }}" style="text-decoration:none;">
-    <h3>Fees</h3>
-    <p style="font-size:15px;font-weight:600;color:var(--primary);">Balance &amp; History →</p>
-  </a>
-  <a class="card" href="{{ url_for('timetable') }}" style="text-decoration:none;">
-    <h3>Timetable</h3>
-    <p style="font-size:15px;font-weight:600;color:var(--primary);">Exams &amp; Tests →</p>
-  </a>
-  <a class="card" href="{{ url_for('portal_features.assignments') }}" style="text-decoration:none;">
-    <h3>Assignments</h3>
-    <p style="font-size:15px;font-weight:600;color:var(--primary);">View &amp; submit work →</p>
-  </a>
-  <a class="card" href="{{ url_for('portal_features.announcements') }}" style="text-decoration:none;">
-    <h3>Announcements</h3>
-    <p style="font-size:15px;font-weight:600;color:var(--primary);">School updates →</p>
-  </a>
-</div>
-
-<h2>Today's Class Timetable</h2>
-{% if lesson_schedule %}
-  {% for lesson in lesson_schedule %}
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-    <div><strong>{{ lesson.starts_at }}–{{ lesson.ends_at }} · {{ lesson.subject }}</strong><div class="muted">{{ lesson.teacher_name }}{% if lesson.venue %} · {{ lesson.venue }}{% endif %}</div></div>
-    <span class="tag">{{ lesson.term }} {{ lesson.academic_year }}</span>
-  </div>
-  {% endfor %}
-{% else %}<p class="empty">No class timetable entries for today.</p>{% endif %}
-
-{% if latest_report %}
-<details class="card" open>
-  <summary style="cursor:pointer;font-weight:700;font-size:15px;">
-    Latest Published Report — {{ latest_report.term }} (Click to expand)
-  </summary>
-  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;">
-    <div><h3>Total Marks</h3><p style="font-size:17px;">{{ latest_report.total_marks }}</p></div>
-    <div><h3>Average</h3><p style="font-size:17px;">{{ latest_report.average_marks }}%</p></div>
-    <div><h3>Grade</h3><p style="font-size:17px;"><span class="tag success">{{ latest_report.grade }}</span></p></div>
-    <div><h3>Position</h3><p style="font-size:17px;">{{ latest_report.position }} / {{ latest_report.out_of }}</p></div>
-  </div>
-  <p style="margin-top:10px;"><a class="btn-small" href="{{ url_for('results', term=latest_report.term) }}">Open Full Report Card</a></p>
-</details>
-{% endif %}
-
-<h2>Upcoming Exams &amp; Tests</h2>
-{% if upcoming %}
-  {% for u in upcoming %}
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-    <div>
-      <strong>{{ u.subject }} — {{ u.title }}</strong>
-      <div class="muted">{{ u.exam_date }} · {{ u.start_time }}–{{ u.end_time }} · {{ u.venue }}</div>
-    </div>
-    <span class="tag {% if u.item_type == 'exam' %}overdue{% else %}pending{% endif %}">{{ u.item_type|upper }}</span>
-  </div>
-  {% endfor %}
-{% else %}
-<p class="empty">No upcoming exams or tests scheduled.</p>
-{% endif %}
-
+<div class="card"><h3>Fees Clearance ({{ current_term }})</h3><div class="progress" data-pct="{{ paid_pct }}" style="margin:6px 0;"><span class="{% if fee.cleared %}bg-success{% else %}bg-warn{% endif %}"></span></div>
+<p>Total: <strong>{{ fee.total_fees | ugx }}</strong> · Paid: <strong>{{ fee.paid | ugx }}</strong> · Balance: <strong class="{% if fee.balance > 0 %}owed{% else %}cleared{% endif %}">{{ fee.balance | ugx }}</strong></p>
+{% if fee.cleared %}<span class="tag success">✅ CLEARED</span>{% else %}<span class="tag overdue">🔒 OWING</span>{% endif %}</div>
+<section class="kpi-grid"><a class="card" href="{{ url_for('results') }}" style="text-decoration:none;"><h3>Results</h3><p style="font-size:15px;color:var(--primary);">View Report Card →</p></a><a class="card" href="{{ url_for('fees') }}" style="text-decoration:none;"><h3>Fees</h3><p style="font-size:15px;color:var(--primary);">Balance &amp; History →</p></a><a class="card" href="{{ url_for('timetable') }}" style="text-decoration:none;"><h3>Timetable</h3><p style="font-size:15px;color:var(--primary);">Exams &amp; Lessons →</p></a></section>
+{% if latest_report %}<div class="card"><h3>Latest Published Report — {{ latest_report.term }}</h3><p>Total: {{ latest_report.total_marks }} · Average: {{ latest_report.average_marks }}% · Grade: <span class="tag">{{ latest_report.grade }}</span> · Position: {{ latest_report.position }}/{{ latest_report.out_of }}</p><a class="btn-small" href="{{ url_for('results', term=latest_report.term) }}">Open Report</a></div>{% endif %}
+<h2>Upcoming Exams &amp; Tests</h2>{% for u in upcoming %}<div class="card"><strong>{{ u.subject }} — {{ u.title }}</strong> <span class="muted">({{ u.exam_date }} {{ u.start_time }}–{{ u.end_time }} · {{ u.venue }})</span> <span class="tag">{{ u.item_type }}</span></div>{% else %}<p class="empty">No upcoming exams.</p>{% endfor %}
 {% endblock %}

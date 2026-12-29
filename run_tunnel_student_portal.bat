@@ -1,7 +1,9 @@
 @echo off
 title Kapeeka Ultimate — Student Portal + Cloudflare Tunnel
-set "ROOT=D:\Kapeeka Ultimate"
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 set "PY=%ROOT%\1-student-management\venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
 
 start "Student Portal (5001)" /D "%ROOT%\5-student-portal" cmd /k ""%PY%" app.py"
 timeout /t 3 /nobreak >nul

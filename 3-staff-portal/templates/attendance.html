@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Daily Attendance — Teacher Portal{% endblock %}
+{% block portal_name %}Staff / Teacher Portal{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 style="margin-top:0;">Daily Roll-Call Attendance</h2>
+  <form method="get" class="inline-form">
+    <label>Class
+      <select name="class">{% for c in classes %}<option value="{{ c }}" {% if c == sel_class %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label>Stream
+      <select name="stream">{% for st in streams %}<option value="{{ st }}" {% if st == sel_stream %}selected{% endif %}>{{ st }}</option>{% endfor %}</select>
+    </label>
+    <label>Date <input type="date" name="date" value="{{ att_date }}"></label>
+    <button type="submit">Load Register</button>
+  </form>
+</div>
+
+<form method="post">
+  <input type="hidden" name="class_name" value="{{ sel_class }}">
+  <input type="hidden" name="stream" value="{{ sel_stream }}">
+  <input type="hidden" name="attendance_date" value="{{ att_date }}">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reg No</th><th>Student Name</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td><code>{{ s.reg_no }}</code></td>
+        <td><strong>{{ s.full_name }}</strong></td>
+        <td>
+          <select name="status_{{ s.id }}">
+            {% for opt in ['Present','Absent','Late','Excused'] %}
+              <option value="{{ opt }}" {% if s.att_status == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </td>
+        <td><input type="text" name="notes_{{ s.id }}" value="{{ s.att_notes }}" placeholder="Optional note" style="width:100%;"></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">No active students in {{ sel_class }} ({{ sel_stream }}).</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% if students %}<button type="submit" class="primary">Save Attendance Register ({{ att_date }})</button>{% endif %}
+</form>
+{% endblock %}

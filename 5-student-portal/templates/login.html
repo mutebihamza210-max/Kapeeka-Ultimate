@@ -1,28 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Login — {{ school_name }} Student Portal{% endblock %}
 {% block content %}
-<div class="login-wrapper">
-  <div class="login-card">
-    <div class="login-head">
-      <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo"
-           style="height:64px;width:64px;object-fit:contain;">
-      <h2>{{ school_name }}</h2>
-      <p>"{{ school_motto }}"</p>
-    </div>
-
-    <form method="post" class="form" style="padding:20px;">
-      <label>Registration Number
-        <input type="text" name="reg_no" placeholder="e.g. KHS/2026/001" required autofocus>
-      </label>
-      <label>Password
-        <input type="password" name="password" required>
-      </label>
-      <button type="submit" style="width:100%;">Login to Student Portal</button>
-    </form>
-
-    <p class="muted" style="text-align:center;padding:0 16px 18px;">
-      Use the Registration Number and Password issued by the school office.
-    </p>
-  </div>
-</div>
+<div class="login-wrapper"><div class="login-card">
+  <div class="login-head"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height:64px;width:64px;object-fit:contain;margin-bottom:6px;border-radius:8px;background:#fff;padding:3px;"><h2>{{ school_name }}</h2><p>Student Portal — "{{ school_motto }}"</p></div>
+  <form method="post" class="form" style="padding:20px;">
+    <label>Registration Number <input type="text" name="reg_no" placeholder="e.g. KHS/2026/001" required autofocus></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button type="submit" style="width:100%;">Login to Student Portal</button>
+  </form>
+  <p class="muted" style="text-align:center;padding:0 12px 14px;">Use Reg No + Password issued by the school office.</p>
+</div></div>
 {% endblock %}

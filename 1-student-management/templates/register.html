@@ -2,20 +2,35 @@
 {% block content %}
 <h2>Register New Student</h2>
 
+<section class="card">
+  <h3>Register students from Excel</h3>
+  <p class="muted">Upload an .xlsx workbook to register up to 500 students at once. Full Name and Class are required; Stream defaults to Main. Successful uploads are archived and included in regular backups.</p>
+  <p><a class="btn-small btn-secondary" href="{{ url_for('download_student_import_template') }}">Download Excel template</a></p>
+  <form method="post" action="{{ url_for('import_students_excel') }}" enctype="multipart/form-data" class="inline-form">
+    <label>Excel workbook (.xlsx)
+      <input type="file" name="student_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    </label>
+    <button type="submit">Upload student list</button>
+  </form>
+</section>
+
+<h3>Register one student</h3>
+
 <form method="post" enctype="multipart/form-data" class="form grid-form">
   <div class="grid-row">
     <label>Full Name *
-      <input type="text" name="full_name" required placeholder="e.g. Jane Doe">
+      <input type="text" name="full_name" id="studentFullName" required placeholder="e.g. Jane Doe" oninput="suggestGender()">
     </label>
     <label>Age
       <input type="number" name="age" min="3" max="30" placeholder="e.g. 14">
     </label>
     <label>Gender
-      <select name="gender">
+      <select name="gender" id="studentGender">
         <option value="">Select</option>
         <option>Male</option>
         <option>Female</option>
       </select>
+      <small class="muted">A suggestion uses matching first names with consistent gender already recorded. Please confirm it.</small>
     </label>
     <label>Religion (optional)
       <select name="religion">
@@ -28,16 +43,20 @@
 
   <div class="grid-row">
     <label>Class *
-      <input type="text" id="classInput" name="class_name" required placeholder="e.g. S.1, S.2, S.5" oninput="autoLevel()">
+      <select id="classInput" name="class_name" required onchange="autoLevel()"><option value="">Select Class</option>{% for class_name in classes %}<option value="{{ class_name }}">{{ class_name }}</option>{% endfor %}</select>
     </label>
     <label>Stream *
       <input type="text" name="stream" required placeholder="e.g. Blue, Green">
     </label>
     <label>Level *
       <select name="level" id="levelSelect" required>
-        <option value="O-Level">O-Level (S.1 – S.4)</option>
-        <option value="A-Level">A-Level (S.5 – S.6)</option>
+        <option value="Nursery">Nursery</option>
+        <option value="Lower Primary">Lower Primary (P.1 – P.3)</option>
+        <option value="Upper Primary">Upper Primary (P.4 – P.7)</option>
       </select>
+    </label>
+    <label>Learner's ID Number (LIN)
+      <input type="text" name="lin" placeholder="e.g. EMPS-LIN-001">
     </label>
   </div>
 
@@ -86,27 +105,37 @@
     </label>
   </div>
 
-  <div class="grid-row">
-    <label>Passport Photo (JPG / PNG / WEBP)
-      <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp">
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:24px;font-weight:600;">
-      <input type="checkbox" name="pays_uniform" value="1" style="width:auto;">
-      Include School Uniform (UGX 220,000)
-    </label>
-  </div>
+  <label>Passport Photo (JPG / PNG / WEBP)
+    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp">
+  </label>
 
   <button type="submit">Register Student &amp; Generate Reg No</button>
 </form>
 
 <script>
+  const recordedNameGenders = {{ name_gender_map|tojson }};
+  function suggestGender() {
+    const name = (document.getElementById("studentFullName").value || "").trim();
+    const words = name.split(/\s+/).filter(Boolean);
+    const title = (words[0] || "").replace(/[.,]/g, "").toLowerCase();
+    if (["mr", "master", "sir", "mrs", "miss", "ms", "madam"].includes(title)) words.shift();
+    const firstWord = (words[0] || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+    const gender = document.getElementById("studentGender");
+    if (gender.value) return;
+    if (["mr", "master", "sir"].includes(title)) gender.value = "Male";
+    else if (["mrs", "miss", "ms", "madam"].includes(title)) gender.value = "Female";
+    else if (recordedNameGenders[firstWord]) gender.value = recordedNameGenders[firstWord];
+  }
+
   function autoLevel() {
     const cls = (document.getElementById("classInput").value || "").toUpperCase().replace(/\s+/g, "");
     const lvl = document.getElementById("levelSelect");
-    if (cls.includes("S.5") || cls.includes("S.6")) {
-      lvl.value = "A-Level";
-    } else if (cls.includes("S.")) {
-      lvl.value = "O-Level";
+    if (["BABYCLASS", "MIDDLECLASS", "TOPCLASS"].includes(cls.replace(/[^A-Z0-9]/g, ""))) {
+      lvl.value = "Nursery";
+    } else if (["P.1","P.2","P.3"].includes(cls)) {
+      lvl.value = "Lower Primary";
+    } else if (["P.4","P.5","P.6","P.7"].includes(cls)) {
+      lvl.value = "Upper Primary";
     }
   }
 

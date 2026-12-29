@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Classroom Insights{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h2>Classroom insights</h2><p class="muted">Lesson delivery, syllabus coverage, subject results and assignment participation in one term view.</p></div>
+  <form method="get" class="inline-form">
+    <label>Academic year<select name="academic_year">{% for year in academic_years %}<option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label>
+    <label>Term<select name="term">{% for item in ['Term 1','Term 2','Term 3'] %}<option value="{{ item }}" {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+    <label>Class<select name="class"><option value="">All classes</option>{% for class_name in class_names %}<option value="{{ class_name }}" {% if selected_class == class_name %}selected{% endif %}>{{ class_name }}</option>{% endfor %}</select></label>
+    <button type="submit">Update view</button>
+  </form>
+</div>
+
+<div class="cards">
+  <div class="card"><h3>Lesson coverage</h3><strong>{% if totals.lesson_percent is not none %}{{ totals.lesson_percent }}%{% else %}No plans{% endif %}</strong><div class="muted">{{ totals.taught }} of {{ totals.lessons }} planned lessons taught</div></div>
+  <div class="card"><h3>Syllabus completion</h3><strong>{% if totals.syllabus_percent is not none %}{{ totals.syllabus_percent }}%{% else %}Not tracked{% endif %}</strong><div class="muted">{{ totals.covered_units }} of {{ totals.planned_units }} units covered</div></div>
+  <div class="card"><h3>Average subject mark</h3><strong>{% if totals.performance_average is not none %}{{ totals.performance_average }}%{% else %}No marks{% endif %}</strong><div class="muted">{{ term }} {{ academic_year }}</div></div>
+  <div class="card"><h3>Assignment completion</h3><strong>{% if totals.assignment_percent is not none %}{{ totals.assignment_percent }}%{% else %}No assignments{% endif %}</strong><div class="muted">{{ totals.submitted }} submissions from {{ totals.expected_submissions }} student assignments</div></div>
+</div>
+
+<div class="card">
+  <h3>Class performance comparison</h3>
+  {% if class_comparison %}<div class="table-wrap"><table><thead><tr><th>Class</th><th>Students with marks</th><th>Average</th><th>Comparison</th></tr></thead><tbody>
+  {% for item in class_comparison %}<tr><td>{{ item.class_name }}</td><td>{{ item.students }}</td><td>{{ item.average }}%</td><td><div style="height:9px;background:#e2e8f0;border-radius:6px;max-width:320px;"><span style="display:block;height:100%;width:{{ item.average }}%;background:#0d9488;border-radius:6px;"></span></div></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">No subject marks are available for this term.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>Class and subject details</h3>
+  <p class="muted">Lesson coverage is taught lessons divided by submitted lesson plans. Syllabus completion uses the planned and covered units entered by staff. Assignment completion compares submissions with the active class roll.</p>
+  <div class="table-wrap"><table><thead><tr><th>Class / stream / subject</th><th>Lesson coverage</th><th>Syllabus progress</th><th>Student performance</th><th>Assignments</th></tr></thead><tbody>
+  {% for item in insights %}<tr>
+    <td><strong>{{ item.class_name }}</strong> ({{ item.stream }})<br>{{ item.subject }}</td>
+    <td>{% if item.lesson_count %}<strong>{{ item.taught_count }}/{{ item.lesson_count }}</strong> taught{% if item.postponed_count %}<br><small class="muted">{{ item.postponed_count }} postponed</small>{% endif %}<div style="height:6px;background:#e2e8f0;border-radius:5px;margin-top:5px;"><span style="display:block;height:100%;width:{{ item.lesson_percent }}%;background:#0d9488;border-radius:5px;"></span></div>{% else %}No lesson plans{% endif %}</td>
+    <td>
+      {% if item.syllabi %}
+        {% for syllabus in item.syllabi %}<div style="margin-bottom:8px;"><strong>{{ syllabus.title }}</strong><br>
+          {% if syllabus.planned_units %}{{ syllabus.covered_units }}/{{ syllabus.planned_units }} units · {{ ((100 * syllabus.covered_units / syllabus.planned_units)|round(1)) }}%{% else %}Set planned units to track progress{% endif %}
+          <form method="post" action="{{ url_for('academic_features.update_syllabus_progress', syllabus_id=syllabus.id) }}" class="inline-form" style="margin-top:5px;">
+            {% if session.get('role') in ['admin', 'head_teacher', 'academic'] %}<label>Planned <input type="number" name="planned_units" min="0" value="{{ syllabus.planned_units }}" style="width:78px;"></label>{% else %}<input type="hidden" name="planned_units" value="{{ syllabus.planned_units }}">{% endif %}
+            <label>Covered <input type="number" name="covered_units" min="0" max="9999" value="{{ syllabus.covered_units }}" style="width:78px;"></label>
+            <button type="submit" class="btn-small">Save</button>
+          </form>
+        </div>{% endfor %}
+      {% else %}No syllabus{% endif %}
+    </td>
+    <td>{% if item.average_marks is not none %}<strong>{{ item.average_marks }}%</strong> average<br><small class="muted">{{ item.students_with_marks }} students · {{ item.below_50 }} below 50%</small>{% else %}No marks{% endif %}</td>
+    <td>{% if item.assignments %}<strong>{{ item.submitted }}/{{ item.expected_submissions }}</strong> submissions<br><small class="muted">{{ item.assignments }} assignment(s){% if item.assignment_percent is not none %} · {{ item.assignment_percent }}%{% endif %}</small>{% else %}No assignments{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="5" class="empty">No classroom records found for {{ term }} {{ academic_year }}.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

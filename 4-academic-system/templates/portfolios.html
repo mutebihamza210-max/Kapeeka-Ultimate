@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Student Portfolios{% endblock %}
+{% block content %}
+<h2>Student portfolios</h2>
+<p class="muted">Review student submissions and open a student’s portfolio to add official achievements.</p>
+<section class="kpi-grid">
+  <div class="card"><h3>All entries</h3><strong>{{ totals.total or 0 }}</strong></div>
+  <div class="card"><h3>Published</h3><strong>{{ totals.published or 0 }}</strong></div>
+  <div class="card"><h3>Awaiting review</h3><strong>{{ totals.pending or 0 }}</strong></div>
+</section>
+<h3>Pending submissions</h3>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Entry</th><th>Submitted</th><th>Action</th></tr></thead><tbody>
+{% for item in items %}<tr><td>{{ item.full_name }}<br><small>{{ item.reg_no }}</small></td><td>{{ item.class_name }} {{ item.stream }}</td><td><span class="tag">{{ item.category }}</span><br>{{ item.title }}</td><td>{{ item.created_at }}</td><td><a href="{{ url_for('academic_features.manage_student_portfolio', student_id=item.student_id) }}">Review portfolio</a></td></tr>
+{% else %}<tr><td colspan="5" class="empty">No submissions are waiting for review.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

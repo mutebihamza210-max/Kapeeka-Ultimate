@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Audit History{% endblock %}
+{% block content %}
+<h2>Recent System Changes</h2>
+<p class="muted">Latest recorded staff actions, newest first.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Time</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr><td>{{ row.created_at }}</td><td>{{ row.action }}</td><td>{{ row.entity }} #{{ row.entity_id or '—' }}</td><td>{{ row.details or '—' }}</td></tr>
+    {% else %}
+    <tr><td colspan="4" class="empty">No audit entries yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+<nav style="display:flex;gap:8px;margin-top:14px;">
+  {% if page > 1 %}<a class="btn-small btn-secondary" href="{{ url_for('audit_history', page=page-1) }}">Previous</a>{% endif %}
+  {% if has_next %}<a class="btn-small btn-secondary" href="{{ url_for('audit_history', page=page+1) }}">Older</a>{% endif %}
+</nav>
+{% endblock %}

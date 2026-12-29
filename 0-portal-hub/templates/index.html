@@ -3,86 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ school_name }} — Kapeeka Ultimate Portal Hub</title>
+  <title>{{ school_name }}</title>
   <style>
+    :root {
+      --navy-dark: #122645;
+      --navy: #1B365D;
+      --navy-2: #24477A;
+      --emerald: #0D9488;
+      --emerald-dark: #0F766E;
+      --gold: #F59E0B;
+      --bg: #F3F6FB;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+    }
     * { box-sizing: border-box; }
     body {
-      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-      margin: 0; background: #0F172A; color: #F8FAFC;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      margin: 0; background: var(--bg); color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column;
     }
     header {
-      text-align: center; padding: 44px 16px 24px;
-      background: linear-gradient(135deg, #1E3A8A, #0F766E);
+      text-align: center; padding: 52px 20px 44px;
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-2) 100%);
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--gold);
+      box-shadow: 0 8px 28px rgba(18, 38, 69, 0.2);
     }
-    header h1 { margin: 0; font-size: 28px; }
-    header p { margin: 6px 0 0; color: #E2E8F0; font-style: italic; }
+    header .crest {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 58px; height: 58px; border-radius: 16px; margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.12); border: 2px solid var(--gold);
+      font-size: 26px; font-weight: 800; color: var(--gold);
+    }
+    header h1 { margin: 0; font-size: 32px; letter-spacing: -0.02em; }
+    header p { margin: 8px 0 0; color: #E2E8F0; font-style: italic; font-size: 15px; }
+    header .sub {
+      display: inline-block; margin-top: 14px; padding: 5px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; font-style: normal;
+      background: rgba(13, 148, 136, 0.28); border: 1px solid rgba(94, 234, 212, 0.45);
+      color: #CCFBF1;
+    }
     .grid {
-      max-width: 1050px; margin: 30px auto; padding: 0 16px;
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;
+      max-width: 1120px; width: 100%; margin: -24px auto 32px; padding: 0 20px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px;
+      flex: 1;
     }
     .tile {
-      background: #1E293B; border: 1px solid #334155; border-radius: 14px;
-      padding: 20px; text-decoration: none; color: #fff;
-      display: flex; flex-direction: column; gap: 8px;
-      transition: transform .15s, border-color .15s;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      border-top: 4px solid var(--emerald);
+      padding: 24px 22px; text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
     }
-    .tile:hover { transform: translateY(-3px); border-color: #38BDF8; }
-    .tile h2 { margin: 0; font-size: 17px; color: #38BDF8; }
-    .tile p { margin: 0; font-size: 13px; color: #CBD5E1; line-height: 1.45; }
+    .tile:nth-child(2) { border-top-color: var(--navy); }
+    .tile:nth-child(3) { border-top-color: var(--gold); }
+    .tile:nth-child(4) { border-top-color: #0284C7; }
+    .tile:nth-child(5) { border-top-color: #0D9488; }
+    .tile:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(27, 54, 93, 0.14);
+      border-color: var(--emerald);
+    }
+    .tile-top { display: flex; justify-content: space-between; align-items: center; }
     .badge {
-      display: inline-block; align-self: flex-start; font-size: 11px;
-      background: #334155; color: #E2E8F0; padding: 2px 8px; border-radius: 999px;
+      display: inline-block; font-size: 11px; font-weight: 700;
+      background: #EFF6FF; color: var(--navy); padding: 4px 10px; border-radius: 999px;
     }
-    footer { text-align: center; padding: 24px; color: #94A3B8; font-size: 13px; }
+    .arrow { color: var(--emerald); font-weight: 800; font-size: 18px; }
+    .tile h2 { margin: 2px 0 0; font-size: 18px; color: var(--navy); }
+    .tile p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    footer {
+      text-align: center; padding: 20px; color: var(--muted); font-size: 13px;
+      border-top: 1px solid var(--border); background: #FFFFFF;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>{{ school_name }}</h1>
-    <p>"{{ motto }}" — Connected School System Hub</p>
+    <div class="crest">E.M</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;"><img src="{{ url_for('static', filename='logo.png') }}" alt="School Logo" style="height:64px;width:64px;object-fit:contain;border-radius:10px;background:#fff;padding:4px;"><h1>{{ school_name }}</h1></div>
+    <p>"{{ motto }}" </p>
   </header>
 
   <main class="grid">
     <a class="tile" data-port="5003" data-path="/login" href="#">
-      <span class="badge">Port 5003</span>
-      <h2>1. Student Management (SMS)</h2>
-      <p>Register students, assign Reg No &amp; Password, upload photos, O’Level / A’Level, Day / Boarding.</p>
+      <div class="tile-top"><span class="badge"></span><span class="arrow">→</span></div>
+      <h2>E.M.P.S<br>Student Management (Registrar)</h2>
+      <p>Register newcomers, auto-generate Pay Codes &amp; initial fee invoices, manage profiles, status history, transcripts &amp; CSV exports.</p>
     </a>
-
-    <a class="tile" data-port="5000" data-path="/login" href="#">
-      <span class="badge">Port 5000</span>
-      <h2>2. Financial System (Bursar)</h2>
-      <p>School Pay Codes, itemized fees, Uniform (220k), defaulters, receipts, clearance gate.</p>
-    </a>
-
-    <a class="tile" data-port="5002" data-path="/login" href="#">
-      <span class="badge">Port 5002</span>
+<a class="tile" data-port="5002" data-path="/login" href="#">
+      <div class="tile-top"><span class="badge"></span><span class="arrow">→</span></div>
       <h2>3. Staff / Teacher Portal</h2>
-      <p>Enter termly marks in a spreadsheet grid and publish Exam / Test timetables.</p>
+      <p>Search any registered student to enter marks, take daily roll-call attendance, manage lesson plans, syllabi, timetables &amp; announcements.</p>
     </a>
 
     <a class="tile" data-port="5004" data-path="/login" href="#">
-      <span class="badge">Port 5004</span>
+      <div class="tile-top"><span class="badge"></span><span class="arrow">→</span></div>
       <h2>4. Academic Management</h2>
-      <p>Compute totals, averages, grades, aggregates, rankings, comments, promotion, Report Cards.</p>
+      <p>Admissions, curriculum, assignments, quizzes, attendance alerts, analytics, scholarships, rankings, report cards &amp; transcripts.</p>
     </a>
 
     <a class="tile" data-port="5001" data-path="/login" href="#">
-      <span class="badge">Port 5001</span>
-      <h2>5. Student Portal (App)</h2>
-      <p>Students log in with Reg No &amp; Password to view fees, timetable, and published results.</p>
+      <div class="tile-top"><span class="badge">Port 5001</span><span class="arrow">→</span></div>
+      <h2>5. Student Portal (PWA)</h2>
+      <p>Personal profile, published results, printable fee statements, timetables, attendance, assignments, quizzes &amp; scholarships.</p>
+    </a>
+
+    <a class="tile" data-port="5006" data-path="/login" href="#">
+      <div class="tile-top"><span class="badge">Port 5006</span><span class="arrow">→</span></div>
+      <h2>6. Mobile App (Student &amp; Staff)</h2>
+      <p>Installable phone app (PWA) for both students and teachers: results, timetable, attendance, name-search mark entry &amp; announcements.</p>
     </a>
   </main>
 
-  <footer>&copy; {{ school_name }} — Kapeeka Ultimate</footer>
+  <footer>&copy; {{ school_name }} — Kapeeka Ultimate School Management System</footer>
 
   <script>
-    // Build links using the current hostname (works on laptop 127.0.0.1, LAN IP, or Tailscale IP)
     const host = window.location.hostname;
     document.querySelectorAll(".tile[data-port]").forEach(function (a) {
-      const port = a.getAttribute("data-port");
-      const path = a.getAttribute("data-path");
-      a.href = "http://" + host + ":" + port + path;
+      a.href = "http://" + host + ":" + a.getAttribute("data-port") + a.getAttribute("data-path");
     });
   </script>
 </body>

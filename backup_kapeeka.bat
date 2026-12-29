@@ -1,16 +1,13 @@
 @echo off
-title Kapeeka Ultimate — PostgreSQL Backup
-set "ROOT=D:\Kapeeka Ultimate"
+title Kapeeka Ultimate — SQLite Backup
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 set "PY=%ROOT%\1-student-management\venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
 
-if not defined DATABASE_URL (
-    echo DATABASE_URL is not set. Configure it in the environment before backing up.
-    exit /b 1
-)
-
-"%PY%" "%ROOT%\cloud_backup.py"
+"%PY%" "%ROOT%\backup_sqlite.py"
 if errorlevel 1 (
-    echo PostgreSQL backup failed.
+    echo SQLite backup failed.
     exit /b 1
 )
-echo PostgreSQL backup completed.
+echo SQLite backup completed.

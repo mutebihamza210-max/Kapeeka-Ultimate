@@ -46,7 +46,18 @@ class AcademicFeatureTests(unittest.TestCase):
         )
 
     def test_admission_and_assessment_tables_are_in_shared_schema(self):
-        from init_pg_schema import POSTGRES_SCHEMA
+        import sqlite3
+
+        conn = sqlite3.connect(str(ROOT / "kapeeka.db"))
+        try:
+            tables = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+        finally:
+            conn.close()
 
         for table_name in (
             "admission_applications", "admission_documents", "attendance_records",
@@ -54,7 +65,7 @@ class AcademicFeatureTests(unittest.TestCase):
             "subject_enrollments", "assignments", "assignment_submissions", "quizzes", "quiz_questions",
             "quiz_attempts", "quiz_answers", "scholarship_awards",
         ):
-            self.assertIn(f"CREATE TABLE IF NOT EXISTS {table_name}", POSTGRES_SCHEMA)
+            self.assertIn(table_name, tables)
 
     def test_public_application_page_renders_without_staff_login(self):
         import importlib

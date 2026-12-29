@@ -1,62 +1,10 @@
 {% extends "base.html" %}
-{% block title %}My Fees — {{ student.full_name }}{% endblock %}
 {% block content %}
-
 <h2>Fees Balance — {{ student.full_name }}</h2>
-<p class="muted">
-  Reg No: <code>{{ student.reg_no }}</code> ·
-  <strong>{{ student.level }}</strong> ·
-  {{ student.class_name }} ({{ student.stream }}) ·
-  <span class="tag">{{ student.residence }}</span>
-</p>
-
-<h2>Per-Term School Fees Summary</h2>
-<div class="table-wrap">
-<table>
-  <tr><th>Term</th><th>Tuition / Fees</th><th>Requirements</th><th>Medical</th><th>Practical</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr>
-  {% for t in terms_summary %}
-  <tr>
-    <td>{{ t.term }}</td>
-    <td>{{ t.structure.tuition_fees | ugx }}</td>
-    <td>{{ t.structure.requirements | ugx }}</td>
-    <td>{{ t.structure.medical | ugx }}</td>
-    <td>{{ t.structure.practical | ugx }}</td>
-    <td><strong>{{ t.total_fees | ugx }}</strong></td>
-    <td>{{ t.paid | ugx }}</td>
-    <td class="{% if t.balance > 0 %}owed{% else %}cleared{% endif %}">{{ t.balance | ugx }}</td>
-    <td>{% if t.cleared %}<span class="tag ongoing">CLEARED</span>{% else %}<span class="tag newcomer">OWING</span>{% endif %}</td>
-  </tr>
-  {% endfor %}
-</table>
-</div>
-
-{% if student.pays_uniform %}
-<h2>School Uniform ({{ terms_summary[0].uniform_fee | ugx }})</h2>
-<section class="cards">
-  <div class="card"><h3>Uniform Fee</h3><p>{{ terms_summary[0].uniform_fee | ugx }}</p></div>
-  <div class="card income"><h3>Paid</h3><p>{{ terms_summary[0].uniform_paid | ugx }}</p></div>
-  <div class="card {% if terms_summary[0].uniform_balance > 0 %}expense{% else %}income{% endif %}"><h3>Balance</h3><p>{{ terms_summary[0].uniform_balance | ugx }}</p></div>
-</section>
-{% endif %}
-
+<h3>Per-Term Summary</h3>
+<table><thead><tr><th>Term</th><th class="num">Tuition</th><th class="num">Req.</th><th class="num">Med.</th><th class="num">Prac.</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th></tr></thead>
+<tbody>{% for t in terms_summary %}<tr><td>{{ t.term }}</td><td class="num">{{ t.structure.tuition_fees | ugx }}</td><td class="num">{{ t.structure.requirements | ugx }}</td><td class="num">{{ t.structure.medical | ugx }}</td><td class="num">{{ t.structure.practical | ugx }}</td><td class="num"><strong>{{ t.total_fees | ugx }}</strong></td><td class="num">{{ t.paid | ugx }}</td><td class="num {% if t.balance > 0 %}owed{% else %}cleared{% endif %}">{{ t.balance | ugx }}</td><td>{% if t.cleared %}<span class="tag success">CLEARED</span>{% else %}<span class="tag pending">OWING</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% if student.pays_uniform %}<h3>School Uniform ({{ terms_summary[0].uniform_fee | ugx }})</h3><p>Paid: <strong>{{ terms_summary[0].uniform_paid | ugx }}</strong> · Balance: <strong>{{ terms_summary[0].uniform_balance | ugx }}</strong></p>{% endif %}
 <h2>Payment History ({{ payments|length }})</h2>
-{% if payments %}
-<div class="table-wrap">
-<table>
-  <tr><th>Date</th><th>Category</th><th>Term</th><th>Amount</th><th>Method</th><th>Receipt</th></tr>
-  {% for p in payments %}
-  <tr>
-    <td>{{ p.date }}</td>
-    <td><span class="tag">{{ p.fee_category or 'School Fees' }}</span></td>
-    <td>{{ p.term }}</td>
-    <td><strong>{{ p.amount | ugx }}</strong></td>
-    <td>{{ p.method }}</td>
-    <td>{{ p.receipt_no or "—" }}</td>
-  </tr>
-  {% endfor %}
-</table>
-</div>
-{% else %}
-<p class="empty">No payments recorded yet.</p>
-{% endif %}
+<table><thead><tr><th>Date</th><th>Category</th><th>Term</th><th class="num">Amount</th><th>Method</th><th>Receipt</th></tr></thead><tbody>{% for p in payments %}<tr><td>{{ p.date }}</td><td><span class="tag">{{ p.fee_category or 'School Fees' }}</span></td><td>{{ p.term }}</td><td class="num"><strong>{{ p.amount | ugx }}</strong></td><td>{{ p.method }}</td><td>{{ p.receipt_no or "—" }}</td></tr>{% else %}<tr><td colspan="6" class="empty">No payments yet.</td></tr>{% endfor %}</tbody></table>
 {% endblock %}

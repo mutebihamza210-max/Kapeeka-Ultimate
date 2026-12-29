@@ -1,3 +1,4 @@
+
 function openDrawer(id) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -5,7 +6,6 @@ function openDrawer(id) {
   const bd = document.getElementById("drawerBackdrop");
   if (bd) bd.classList.add("open");
 }
-
 function closeDrawer(id) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -13,19 +13,23 @@ function closeDrawer(id) {
   const bd = document.getElementById("drawerBackdrop");
   if (bd) bd.classList.remove("open");
 }
-
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll(".flash, .toast").forEach((el) => {
-    setTimeout(() => {
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".flash").forEach(function (el) {
+    setTimeout(function () {
       el.style.opacity = "0";
-      el.style.transition = "opacity 250ms ease-out";
-      setTimeout(() => el.remove(), 260);
-    }, 4000);
+      setTimeout(function () { el.remove(); }, 250);
+    }, 4500);
   });
-
   const bd = document.getElementById("drawerBackdrop");
-  if (bd) bd.addEventListener("click", () => {
-    document.querySelectorAll(".drawer.open").forEach((d) => d.classList.remove("open"));
+  if (bd) bd.addEventListener("click", function () {
+    document.querySelectorAll(".drawer.open").forEach(function (d) { d.classList.remove("open"); });
     bd.classList.remove("open");
+  });
+  document.querySelectorAll(".progress[data-pct]").forEach(function (el) {
+    var pct = parseInt(el.dataset.pct, 10) || 0;
+    if (pct > 100) pct = 100;
+    if (pct < 0) pct = 0;
+    var bar = el.querySelector("span");
+    if (bar) bar.style.width = pct + "%";
   });
 });

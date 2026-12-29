@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — Student Profile{% endblock %}
+{% block portal_name %}Student Management{% endblock %}
+{% block content %}
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+  <div style="display:flex;gap:16px;align-items:center;">
+    {% if student.photo_filename %}
+      <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:12px;border:2px solid var(--brand-emerald);">
+    {% else %}
+      <div style="width:76px;height:76px;border-radius:12px;background:#EFF6FF;color:var(--brand-navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;">{{ student.full_name[:2].upper() }}</div>
+    {% endif %}
+    <div>
+      <h2 style="margin:0;">{{ student.full_name }}</h2>
+      <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <code>{{ student.reg_no }}</code>
+        <span class="tag {{ student.status|lower }}">{{ student.status }}</span>
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-top:4px;">Registered: {{ (student.created_at or '')[:10] or '—' }} · LIN: <strong>{{ student.lin or '—' }}</strong> · {{ student.level }} · {{ student.class_name }} ({{ student.stream }}) · {{ student.residence }}</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+    {% if session.get('role') in ['admin', 'head_teacher', 'registrar'] %}<a class="btn-small" href="{{ url_for('edit_student', student_id=student.id) }}">Edit Profile</a>{% endif %}
+    <a class="btn-small btn-secondary" target="_blank" href="{{ academic_base_url }}/?section={{ 'nursery' if student.level == 'Nursery' else ('lower' if student.level == 'Lower Primary' else 'upper') }}&class={{ student.class_name }}&stream={{ student.stream }}">Open in Academic</a>
+    <a class="btn-small btn-secondary" target="_blank" href="{{ staff_portal_url }}/attendance?class={{ student.class_name|urlencode }}&stream={{ student.stream|urlencode }}">Open Attendance</a>
+    <a class="btn-small btn-secondary" href="{{ url_for('student_transcript', student_id=student.id) }}">Official Transcript</a>
+    <button type="button" class="btn-small btn-secondary" onclick="window.print()">Print</button>
+    {% if session.get('role') == 'admin' %}<form method="post" action="{{ url_for('delete_student', student_id=student.id) }}" style="display:inline;" onsubmit="return confirm('Permanently delete {{ student.full_name|e }} ({{ student.reg_no|e }}) and all their records? This cannot be undone.');"><button type="submit" class="btn-small danger">Delete Student</button></form>{% endif %}
+    <a class="btn-small btn-secondary" href="{{ url_for('dashboard') }}">← Back</a>
+  </div>
+</div>
+
+
+<section class="kpi-grid">
+  <div class="card"><h3>Attendance Rate</h3><p>{% if att_rate is not none %}{{ att_rate }}%{% else %}—{% endif %}</p></div>
+</section>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+  <div class="card">
+    <h2 style="margin-top:0;">Demographics &amp; Guardian</h2>
+    <table>
+      <tbody>
+        <tr><th>Age / Gender</th><td>{{ student.age or '—' }} / {{ student.gender or '—' }}</td></tr>
+        <tr><th>Religion</th><td>{{ student.religion or 'Unrecorded' }}</td></tr>
+        <tr><th>Admission Intake</th><td>{{ student.admission_term or '—' }} {{ student.admission_year or '' }}</td></tr>
+        <tr><th>Student Type</th><td>{{ student.student_type }}</td></tr>
+        <tr><th>Previous School</th><td>{{ student.previous_school or '—' }}</td></tr>
+        <tr><th>Guardian Name</th><td>{{ student.guardian_name or '—' }}</td></tr>
+        <tr><th>Guardian Phone</th><td>{% if student.guardian_phone %}<a href="tel:{{ student.guardian_phone|urlencode }}">{{ student.guardian_phone }}</a> · <a href="sms:{{ student.guardian_phone|urlencode }}">Text guardian</a>{% else %}—{% endif %}</td></tr>
+        <tr><th>Guardian Email</th><td>{% if student.guardian_email %}<a href="mailto:{{ student.guardian_email|urlencode }}">{{ student.guardian_email }}</a>{% else %}—{% endif %}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  {% if session.get('role') in ['admin', 'head_teacher', 'registrar'] %}<div class="card no-print">
+    <h2 style="margin-top:0;">Enrollment Status &amp; Leave History</h2>
+    <p class="muted" style="font-size:13px;">Current: <strong>{{ student.status }}</strong>{% if student.leave_date %} (Date: {{ student.leave_date }}){% endif %}{% if student.leave_reason %} — {{ student.leave_reason }}{% endif %}</p>
+    <form method="post" action="{{ url_for('update_student_status', student_id=student.id) }}" style="display:grid;gap:10px;">
+      <label>New Status
+        <select name="status" style="width:100%;">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if st == student.status %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Effective Date <input type="date" name="leave_date" value="{{ student.leave_date or '' }}" style="width:100%;"></label>
+      <label>Reason / Notes <textarea name="leave_reason" rows="2" style="width:100%;">{{ student.leave_reason or '' }}</textarea></label>
+      <button type="submit">Update Status</button>
+    </form>
+  </div>{% endif %}
+</div>
+
+<h2>Academic Report History</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Term</th><th class="num">Total</th><th class="num">Average</th><th>Grade</th><th class="num">Aggregate</th><th>Position</th><th>Published</th></tr></thead>
+  <tbody>
+    {% for r in reports %}
+    <tr>
+      <td>{{ r.term }}</td>
+      <td class="num">{{ r.total_marks }}</td>
+      <td class="num">{{ r.average_marks }}</td>
+      <td><span class="tag info">{{ r.grade or '—' }}</span></td>
+      <td class="num">{{ r.aggregate }}</td>
+      <td>{{ r.position }} / {{ r.out_of }}</td>
+      <td>{% if r.published %}<span class="tag paid">Published</span>{% else %}<span class="tag pending">Draft</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="empty">No termly academic reports computed yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

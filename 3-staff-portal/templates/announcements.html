@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Announcements — Teacher Portal{% endblock %}
+{% block portal_name %}Staff / Teacher Portal{% endblock %}
+{% block content %}
+<h2>Staff Announcements</h2>
+{% for a in announcements %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+    <h3 style="margin:0;color:var(--brand-navy);font-size:16px;">{{ a.title }}</h3>
+    <span class="tag info">{{ (a.created_at or '')[:10] }}</span>
+  </div>
+  <p style="margin:8px 0 0;">{{ a.body }}</p>
+</div>
+{% else %}
+<div class="card"><p class="empty">No published announcements for staff yet.</p></div>
+{% endfor %}
+{% endblock %}

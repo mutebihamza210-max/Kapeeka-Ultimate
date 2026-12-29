@@ -2,109 +2,253 @@
 {% block title %}Report Card — {{ student.full_name }}{% endblock %}
 {% block content %}
 
-<div class="no-print" style="display:flex;justify-content:space-between;margin-bottom:12px;">
-  <a href="{{ url_for('dashboard', **{'class': student.class_name, 'stream': student.stream, 'term': report.term}) }}">← Back</a>
+<style>
+  .report-card {
+    background:#fff; border:2px solid #1B365D; border-radius:8px;
+    padding:20px 24px; max-width:960px; margin:0 auto; color:#0f172a;
+    font-size:13px; line-height:1.4;
+  }
+  .rc-header { display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:3px solid #1B365D; padding-bottom:10px; }
+  .rc-brand { display:flex; align-items:center; gap:12px; }
+  .rc-brand img { height:72px; width:72px; object-fit:contain; border-radius:6px; border:1px solid #cbd5e1; padding:3px; background:#fff; }
+  .rc-brand h1 { margin:0; font-size:20px; color:#1B365D; }
+  .rc-brand p { margin:2px 0; font-size:12px; }
+  .rc-title { text-align:right; }
+  .rc-title h2 { margin:0; font-size:16px; color:#1B365D; text-transform:uppercase; }
+  .rc-meta { display:grid; grid-template-columns:1fr 100px; gap:12px; margin:12px 0; align-items:start; }
+  .rc-info { width:100%; border-collapse:collapse; }
+  .rc-info th, .rc-info td { border:1px solid #cbd5e1; padding:5px 8px; text-align:left; font-size:12.5px; }
+  .rc-info th { background:#f1f5f9; width:19%; font-weight:700; }
+  .rc-table { width:100%; border-collapse:collapse; margin:10px 0; }
+  .rc-table th, .rc-table td { border:1px solid #334155; padding:6px 8px; font-size:12.5px; }
+  .rc-table th { background:#1B365D; color:#fff; }
+  .rc-table .num { text-align:center; }
+  .rc-table tfoot td { background:#f1f5f9; font-weight:700; }
+  .rc-box { border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; margin:10px 0; background:#f8fafc; }
+  .rc-box h3 { margin:0 0 6px; font-size:13px; color:#1B365D; text-transform:uppercase; }
+  .grade-key { font-size:11.5px; background:#f8fafc; border:1px solid #cbd5e1; padding:6px 10px; border-radius:4px; margin:8px 0; }
+  .rc-sign-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:14px; }
+  .rc-line { border-bottom:1px solid #334155; min-height:22px; display:inline-block; min-width:200px; }
+  @media print {
+    .no-print { display:none !important; }
+    .report-card { border:2px solid #000; padding:12px; max-width:none; }
+    body { background:#fff; }
+  }
+</style>
+
+<div class="no-print" style="display:flex;justify-content:space-between;margin-bottom:12px;max-width:960px;margin-left:auto;margin-right:auto;">
+  <a href="{{ url_for('dashboard', **{'class': student.class_name, 'stream': student.stream, 'term': report.term}) }}">← Back to Academic Reports</a>
   <button type="button" onclick="window.print()">🖨 Print / Save as PDF</button>
 </div>
 
 <div class="report-card">
   <div class="rc-header">
-    <div>
-      <h1>{{ school_name }}</h1>
-      <p>{{ school_contact }}</p>
-      <p><em>"{{ school_motto }}"</em></p>
+    <div class="rc-brand">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="School Logo">
+      <div>
+        <h1>{{ school_name }}</h1>
+        <p>{{ school_contact }}</p>
+        <p><em>"{{ school_motto }}"</em></p>
+      </div>
     </div>
-    <div style="text-align:right;">
-      <h2>TERMINAL REPORT CARD</h2>
-      <p><strong>Term:</strong> {{ report.term }}</p>
-      <p><strong>Date:</strong> {{ printed_on }}</p>
+    <div class="rc-title">
+      <h2>End of Term Report Card</h2>
+      <p style="margin:2px 0;"><strong>Section:</strong> {{ "Nursery" if is_nursery else ("Lower Primary (P.1–P.3)" if is_lower else "Upper Primary (P.4–P.7)") }}</p>
+      <p style="margin:2px 0;"><strong>Term:</strong> {{ report.term }}, {{ academic_year }} &nbsp;|&nbsp; <strong>Date:</strong> {{ printed_on }}</p>
     </div>
   </div>
 
-  <hr>
+  <div class="rc-meta">
+    <table class="rc-info">
+      <tr>
+        <th>Student Name</th><td><strong>{{ student.full_name }}</strong></td>
+        <th>Reg No</th><td><code>{{ student.reg_no }}</code></td>
+      </tr>
+      <tr>
+        <th>LIN (Learner's ID)</th><td><strong>{{ student.lin or "—" }}</strong></td>
+        <th>Class &amp; Stream</th><td>{{ student.class_name }} ({{ student.stream }})</td>
+      </tr>
+      <tr>
+        <th>Gender / Age</th><td>{{ student.gender or "—" }} / {{ student.age or "—" }}</td>
+        <th>Fees Status</th>
+        <td>
+          {% if fee.cleared %}
+            <span style="color:#065f46;font-weight:700;">CLEARED</span>
+          {% else %}
+            <span style="color:#991b1b;font-weight:700;">OWING {{ fee.balance | ugx }}</span>
+          {% endif %}
+        </td>
+      </tr>
+    </table>
+    <div style="text-align:center;">
+      {% if student.photo_filename %}
+        <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}"
+             alt="Student Photo"
+             style="width:88px;height:102px;object-fit:cover;border:1px solid #334155;border-radius:4px;">
+      {% else %}
+        <div style="width:88px;height:102px;border:1px dashed #94a3b8;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;border-radius:4px;">Photo</div>
+      {% endif %}
+    </div>
+  </div>
 
-  <table class="plain">
+  <h3 style="margin:14px 0 4px;font-size:13px;color:#1B365D;text-transform:uppercase;">
+  Continuous Assessment — Beginning of Term (B.O.T) &amp; Mid-Term
+</h3>
+<table class="rc-table">
+  <thead>
     <tr>
-      <th>Student Name</th><td>{{ student.full_name }}</td>
-      <th>Reg No</th><td><code>{{ student.reg_no }}</code></td>
+      <th>Subject</th>
+      <th class="num">Full Marks</th>
+      <th class="num">B.O.T</th>
+      <th class="num">B.O.T Grade</th>
+      <th class="num">Mid-Term</th>
+      <th class="num">Mid-Term Grade</th>
     </tr>
+  </thead>
+  <tbody>
+    {% for row in subject_rows %}
     <tr>
-      <th>Class &amp; Stream</th><td>{{ student.class_name }} ({{ student.stream }})</td>
-      <th>Gender / Age</th><td>{{ student.gender or "—" }} / {{ student.age or "—" }}</td>
+      <td><strong>{{ row.subject }}</strong></td>
+      <td class="num">{{ row.full_marks }}</td>
+      <td class="num">{{ row.bot if row.bot is not none else "—" }}</td>
+      <td class="num"><strong>{{ row.bot_grade }}</strong></td>
+      <td class="num">{{ row.mid if row.mid is not none else "—" }}</td>
+      <td class="num"><strong>{{ row.mid_grade }}</strong></td>
     </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h3 style="margin:16px 0 4px;font-size:13px;color:#1B365D;text-transform:uppercase;">
+  End of Term Report — End of Term (E.O.T)
+</h3>
+<table class="rc-table">
+  <thead>
     <tr>
-      <th>Fees Status</th>
-      <td colspan="3">
-        {% if fee.cleared %}
-          <span style="color:#065f46;font-weight:700;">CLEARED (Paid in full)</span>
+      <th>Subject</th>
+      <th class="num">Full Marks</th>
+      <th class="num">E.O.T Marks</th>
+      <th class="num">E.O.T Grade</th>
+      <th>Teacher's Remarks</th>
+      <th class="num">Tr's Initials</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in subject_rows %}
+    <tr>
+      <td><strong>{{ row.subject }}</strong></td>
+      <td class="num">{{ row.full_marks }}</td>
+      <td class="num"><strong>{{ row.eot if row.eot is not none else "—" }}</strong></td>
+      <td class="num"><strong>{{ row.eot_grade }}</strong></td>
+      <td>{{ row.teacher_remark or "—" }}</td>
+      <td class="num">{{ row.teacher_initials or "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>TOTAL</td>
+      <td class="num">{{ total_possible }}</td>
+      <td class="num">{{ report.total_marks }}</td>
+      <td class="num">{{ report.grade }}</td>
+      <td colspan="2">Average: {{ report.average_marks }}%</td>
+    </tr>
+  </tfoot>
+</table>
+
+  <div class="grade-key">
+    <strong>Grade Analysis ({{ "Nursery / P.1–P.3" if is_nursery else ("P.1–P.3" if is_lower else "P.4–P.7") }}):</strong>
+    {% if is_lower %}
+      90–100 = A+ &nbsp;|&nbsp; 80–89 = A &nbsp;|&nbsp; 75–79 = B+ &nbsp;|&nbsp; 70–74 = B &nbsp;|&nbsp;
+      60–69 = C+ &nbsp;|&nbsp; 50–59 = C &nbsp;|&nbsp; 45–49 = D &nbsp;|&nbsp; 40–44 = E &nbsp;|&nbsp; 0–39 = F
+    {% else %}
+      90–100 = D1 &nbsp;|&nbsp; 80–89 = D2 &nbsp;|&nbsp; 70–79 = C3 &nbsp;|&nbsp; 60–69 = C4 &nbsp;|&nbsp;
+      55–59 = C5 &nbsp;|&nbsp; 50–54 = C6 &nbsp;|&nbsp; 40–49 = P7 &nbsp;|&nbsp; 35–39 = P8 &nbsp;|&nbsp; 0–34 = F9
+    {% endif %}
+  </div>
+
+  <div class="rc-box">
+    <h3>End of Term Summary</h3>
+    <table class="rc-info">
+      <tr>
+        <th>Class Position</th>
+        <td><strong>{{ report.position }} out of {{ report.out_of }}</strong></td>
+        <th>Total Marks Got</th>
+        <td><strong>{{ report.total_marks }} / {{ total_possible }}</strong></td>
+      </tr>
+      <tr>
+        <th>Average</th>
+        <td>{{ report.average_marks }}%</td>
+        {% if not is_lower %}
+          <th>Division</th>
+          <td><strong>{{ division }}</strong> (Aggregate: {{ report.aggregate }})</td>
         {% else %}
-          <span style="color:#991b1b;font-weight:700;">OWING {{ fee.balance | ugx }}</span>
+          <th>Overall Grade</th>
+          <td><strong>{{ report.grade }}</strong></td>
         {% endif %}
-      </td>
-    </tr>
-  </table>
-
-  {% if student.photo_filename %}
-  <div style="margin:8px 0;">
-    <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}"
-         alt="Student Photo"
-         style="width:90px;height:105px;object-fit:cover;border:1px solid #999;border-radius:4px;">
+      </tr>
+    </table>
+    {% if not is_lower %}
+    <div style="font-size:11px;color:#475569;margin-top:4px;">
+      Divisions: <strong>Div 1</strong> (4–12) &nbsp;|&nbsp; <strong>Div 2</strong> (13–24) &nbsp;|&nbsp;
+      <strong>Div 3</strong> (25–29) &nbsp;|&nbsp; <strong>Div 4</strong> (30–34) &nbsp;|&nbsp; <strong>Ungraded</strong> (35–36)
+    </div>
+    {% endif %}
   </div>
-  {% endif %}
 
-  <table class="rc-table">
-    <thead>
-      <tr>
-        <th>Subject</th>
-        <th class="num">Marks (%)</th>
-        <th class="num">Grade</th>
-        <th class="num">Points</th>
-        <th>Remark</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in subject_rows %}
-      <tr>
-        <td>{{ row.subject }}</td>
-        <td class="num">{{ row.marks }}</td>
-        <td class="num"><strong>{{ row.grade }}</strong></td>
-        <td class="num">{{ row.points }}</td>
-        <td>{{ row.remark }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <div class="rc-summary">
-    <table class="plain">
-      <tr>
-        <th>Total Marks</th><td>{{ report.total_marks }}</td>
-        <th>Average</th><td>{{ report.average_marks }}%</td>
-      </tr>
-      <tr>
-        <th>Overall Grade</th><td>{{ report.grade }}</td>
-        <th>Aggregate (Points)</th><td>{{ report.aggregate }}</td>
-      </tr>
-      <tr>
-        <th>Position in Stream</th><td colspan="3"><strong>{{ report.position }} out of {{ report.out_of }}</strong></td>
-      </tr>
+  <div class="rc-box">
+    <h3>Social and Emotional Development</h3>
+    <table class="rc-table" style="margin:0;">
+      <thead>
+        <tr>
+          <th style="width:6%;">#</th>
+          <th style="width:36%;">Area</th>
+          <th style="width:20%;">Assessment</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in sed_rows %}
+        <tr>
+          <td class="num">{{ loop.index }}</td>
+          <td>{{ item.label }}</td>
+          <td class="num">{{ item.rating or "—" }}</td>
+          <td>{{ item.remark or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
     </table>
   </div>
 
-  <div class="rc-comments">
-    <p><strong>Class Teacher's Comment:</strong> {{ report.teacher_comment or "—" }}</p>
-    <p><strong>Head Teacher's Comment:</strong> {{ report.head_comment or "—" }}</p>
-    <p><strong>Promotion Status:</strong> {{ report.promotion_status or "—" }}</p>
+  <div class="rc-box">
+    <p style="margin:4px 0;"><strong>Class Teacher's Remark:</strong> {{ report.teacher_comment or "—" }}</p>
+    <p style="margin:4px 0;">
+      <strong>Class Teacher's Name:</strong> {{ report.teacher_name or "_____________________" }}
+      &nbsp;&nbsp;&nbsp;
+      <strong>Tr's Initials:</strong> {{ report.teacher_initials or "________" }}
+    </p>
+    <p style="margin:6px 0 4px;"><strong>Headteacher's Comment:</strong> {{ report.head_comment or "—" }}</p>
   </div>
 
-  <div class="rc-signatures">
+  {% if is_term_three %}
+  <div class="rc-box" style="border-color:#1B365D;background:#eff6ff;">
+    <h3>Term 3 Promotion Section</h3>
+    <p style="margin:4px 0;"><strong>Promotion Status:</strong> {{ report.promotion_status or "________________________________________" }}</p>
+  </div>
+  {% elif report.promotion_status %}
+  <div class="rc-box">
+    <p style="margin:4px 0;"><strong>Promotion / Status Note:</strong> {{ report.promotion_status }}</p>
+  </div>
+  {% endif %}
+
+  <div class="rc-sign-grid">
     <div>
-      <p>___________________________</p>
-      <p>Class Teacher</p>
+      <p style="margin:6px 0;"><strong>Next Term Begins On:</strong> {{ report.next_term_begins or "____________________" }}</p>
+      <p style="margin:12px 0 4px;"><strong>Class Teacher's Signature:</strong> <span class="rc-line"></span></p>
     </div>
     <div>
-      <p>___________________________</p>
-      <p>Head Teacher</p>
+      <p style="margin:6px 0;"><strong>Parent's Name / Signature:</strong> {{ report.parent_name or "____________________" }}</p>
+      <p style="margin:12px 0 4px;"><strong>Headteacher's Signature:</strong> <span class="rc-line"></span></p>
     </div>
   </div>
 </div>

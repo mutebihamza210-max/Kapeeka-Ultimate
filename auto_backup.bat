@@ -1,3 +1,5 @@
 @echo off
-cd /d "D:\Kapeeka Ultimate"
-.\1-student-management\venv\Scripts\python.exe cloud_backup.py
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+cd /d "%ROOT%"
+call backup_kapeeka.bat

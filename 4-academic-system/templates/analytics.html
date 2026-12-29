@@ -1,18 +1,88 @@
 {% extends "base.html" %}
 {% block title %}Academic Analytics{% endblock %}
 {% block content %}
-<div class="toolbar"><h2>Performance &amp; Attendance Analytics</h2>
-  <form method="get" class="inline-form"><label>Term <select name="term">{% for item in ["Term 1","Term 2","Term 3"] %}<option {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label><button type="submit">Apply</button></form>
+<div class="toolbar">
+  <div><h2>Academic performance analytics</h2><p class="muted">A term view of learning outcomes, attendance and admissions.</p><a class="btn btn-secondary" href="{{ url_for('export_merit_csv', term=term, academic_year=academic_year) }}">Download merit CSV</a></div>
+  <form method="get" class="inline-form">
+    <label>Academic year
+      <select name="academic_year">{% for year in academic_years %}<option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select>
+    </label>
+    <label>Term
+      <select name="term">{% for item in ["Term 1","Term 2","Term 3"] %}<option value="{{ item }}" {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+    </label>
+    <button type="submit">Update view</button>
+  </form>
 </div>
-<p>Potentially at-risk students are flagged using a term average below {{ mark_threshold }}% or at least five attendance records in the last {{ attendance_window_days }} days with attendance below {{ attendance_threshold }}%.</p>
-<div class="card"><h3>At risk ({{ at_risk|length }})</h3>
-{% if at_risk %}<div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Average</th><th>Attendance</th><th>Reason</th></tr></thead><tbody>
-{% for student in at_risk %}<tr><td>{{ student.full_name }} ({{ student.reg_no }})</td><td>{{ student.class_name }} ({{ student.stream }})</td><td>{{ student.average_marks if student.average_marks is not none else "No marks" }}</td><td>{{ student.attendance_rate if student.attendance_rate is not none else "No attendance" }}%</td><td>{{ student.risk_reasons|join("; ") }}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p class="empty">No students meet the current risk rules.</p>{% endif %}
+
+<div class="cards">
+  <div class="card"><h3>Students with marks</h3><strong>{{ period_summary.students_with_marks or 0 }}</strong></div>
+  <div class="card"><h3>Average mark</h3><strong>{% if period_summary.school_average is not none %}{{ period_summary.school_average }}%{% else %}—{% endif %}</strong></div>
+  <div class="card"><h3>80% and above</h3><strong>{{ period_summary.high_performers or 0 }}</strong></div>
+  <div class="card"><h3>Below 40%</h3><strong>{{ period_summary.below_40 or 0 }}</strong></div>
 </div>
-<h3>All active students ({{ students|length }})</h3>
-<div class="table-wrap"><table><thead><tr><th>Reg No</th><th>Student</th><th>Class</th><th>Average</th><th>Attendance records (30d)</th><th>Attendance rate</th></tr></thead><tbody>
-{% for student in students %}<tr><td>{{ student.reg_no }}</td><td>{{ student.full_name }}</td><td>{{ student.class_name }} ({{ student.stream }})</td><td>{{ student.average_marks if student.average_marks is not none else "—" }}</td><td>{{ student.attendance_sessions }}</td><td>{{ student.attendance_rate if student.attendance_rate is not none else "—" }}{% if student.attendance_rate is not none %}%{% endif %}</td></tr>
-{% else %}<tr><td colspan="6" class="empty">No active students found.</td></tr>{% endfor %}
+
+<div class="card">
+  <h3>Class comparison · {{ term }} {{ academic_year }}</h3>
+  {% if class_analytics %}<div class="table-wrap"><table><thead><tr><th>Class</th><th>Students with marks</th><th>Average</th><th>At a glance</th></tr></thead><tbody>
+  {% for group in class_analytics %}<tr><td>{{ group.class_name }} ({{ group.stream }})</td><td>{{ group.students }}</td><td>{{ group.average }}%</td><td><div style="height:9px;background:#e2e8f0;border-radius:6px;max-width:300px;"><span style="display:block;height:100%;width:{{ group.average }}%;background:#0d9488;border-radius:6px;"></span></div></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">No marks are available for this period.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>School performance by term</h3>
+  <p class="muted">Each student's term average gives one equal contribution to the school average.</p>
+  {% if trend %}<div class="table-wrap"><table><thead><tr><th>Academic year</th><th>Term</th><th>Students</th><th>Average</th></tr></thead><tbody>
+  {% for item in trend %}<tr><td>{{ item.academic_year }}</td><td>{{ item.term }}</td><td>{{ item.students }}</td><td>{{ item.average_marks }}%</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">There is no historical marks data yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>Admissions pipeline</h3>
+  <div class="cards" style="margin:12px 0 0;">
+    <div><span class="muted">Applications</span><br><strong>{{ admission_summary.total or 0 }}</strong></div>
+    <div><span class="muted">Submitted</span><br><strong>{{ admission_summary.submitted or 0 }}</strong></div>
+    <div><span class="muted">Under review</span><br><strong>{{ admission_summary.reviewing or 0 }}</strong></div>
+    <div><span class="muted">Accepted</span><br><strong>{{ admission_summary.accepted or 0 }}</strong></div>
+    <div><span class="muted">Enrolled</span><br><strong>{{ admission_summary.enrolled or 0 }}</strong></div>
+  </div>
+  <p class="muted" style="margin-bottom:0;">Accepted applicants are linked to student records when enrollment is completed.</p>
+</div>
+
+<div class="card">
+  <h3>Declining performance alerts ({{ decline_alerts|length }})</h3>
+  <p class="muted">The system compares each student's latest subject score with the prior recorded term and recommends teacher review when a decline is substantial or continues.</p>
+  {% if decline_alerts %}<div class="table-wrap"><table><thead><tr><th>Student</th><th>Subject</th><th>Latest change</th><th>Relevant teacher</th><th></th></tr></thead><tbody>
+  {% for alert in decline_alerts %}<tr><td>{{ alert.student_name }}<br><small class="muted">{{ alert.reg_no }} · {{ alert.class_name }}</small></td><td>{{ alert.subject }}</td><td>{{ alert.previous_mark|round(1) }}% to {{ alert.current_mark|round(1) }}%<br><span class="tag danger">down {{ alert.decline }} points</span></td><td>{{ alert.teacher_name or "Needs timetable assignment" }}</td><td><a class="btn btn-small" href="{{ url_for('academic_features.student_journey', student_id=alert.student_id) }}">Review</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">No declining subject trends need follow-up right now.</p>{% endif %}
+  <a class="btn btn-secondary" href="{{ url_for('academic_features.progress_alerts') }}">Open progress alert queue</a>
+</div>
+
+<div class="card">
+  <h3>Students to follow up ({{ at_risk|length }})</h3>
+  <p class="muted">Flags use the selected term average below {{ mark_threshold }}% and attendance below {{ attendance_threshold }}% across at least five records in the last {{ attendance_window_days }} days. Treat these as prompts for staff review.</p>
+  {% if at_risk %}
+  <div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Average</th><th>Attendance</th><th>Follow-up reason</th><th></th></tr></thead><tbody>
+  {% for student in at_risk %}<tr>
+    <td>{{ student.full_name }}<br><small class="muted">{{ student.reg_no }}</small></td>
+    <td>{{ student.class_name }} ({{ student.stream }})</td>
+    <td>{{ student.average_marks if student.average_marks is not none else "No marks" }}{% if student.average_marks is not none %}%{% endif %}</td>
+    <td>{{ student.attendance_rate if student.attendance_rate is not none else "No attendance" }}{% if student.attendance_rate is not none %}%{% endif %}</td>
+    <td>{{ student.risk_reasons|join(" · ") }}</td>
+    <td><a class="btn btn-small" href="{{ url_for('academic_features.student_journey', student_id=student.id) }}">View journey</a></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="empty">No students meet these rules for {{ term }}, {{ academic_year }}.</p>{% endif %}
+</div>
+
+<h3>Student performance and attendance</h3>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th>Term average</th><th>Attendance records (30d)</th><th>Attendance rate</th><th></th></tr></thead><tbody>
+{% for student in students %}<tr>
+  <td>{{ student.full_name }}<br><small class="muted">{{ student.reg_no }}</small></td>
+  <td>{{ student.class_name }} ({{ student.stream }})</td>
+  <td>{{ student.average_marks if student.average_marks is not none else "—" }}{% if student.average_marks is not none %}%{% endif %}</td>
+  <td>{{ student.attendance_sessions }}</td>
+  <td>{{ student.attendance_rate if student.attendance_rate is not none else "—" }}{% if student.attendance_rate is not none %}%{% endif %}</td>
+  <td><a class="btn btn-small btn-secondary" href="{{ url_for('academic_features.student_journey', student_id=student.id) }}">Student journey</a></td>
+</tr>{% else %}<tr><td colspan="6" class="empty">No active students found.</td></tr>{% endfor %}
 </tbody></table></div>
 {% endblock %}

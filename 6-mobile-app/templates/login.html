@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Login — {{ school_name }} App{% endblock %}
+{% block content %}
+<div class="login-hero">
+  <img src="{{ url_for('static', filename='logo.png') }}" alt="School Logo">
+  <h1>{{ school_name }}</h1>
+  <div class="muted">"{{ school_motto }}" · Unified Mobile App</div>
+</div>
+
+<div class="tabs" style="margin-top:12px;">
+  <a href="{{ url_for('login', role='student') }}" class="tab {% if role_tab == 'student' %}active{% endif %}">Student Portal</a>
+  <a href="{{ url_for('login', role='staff') }}" class="tab {% if role_tab == 'staff' %}active{% endif %}">Staff / Teacher</a>
+</div>
+
+<div class="card">
+  {% if role_tab == 'staff' %}
+    <h2>Staff &amp; Teacher Login</h2>
+    <form method="post">
+      <input type="hidden" name="login_type" value="staff">
+      <label>Username
+        <input type="text" name="identifier" placeholder="e.g. teacher" required autofocus>
+      </label>
+      <label>Password
+        <input type="password" name="password" placeholder="Enter password" required>
+      </label>
+      <button type="submit" class="btn btn-block">Sign In as Staff / Teacher</button>
+    </form>
+  {% else %}
+    <h2>Student Login</h2>
+    <form method="post">
+      <input type="hidden" name="login_type" value="student">
+      <label>Reg No or LIN (Learner's ID)
+        <input type="text" name="identifier" placeholder="e.g. KHS/2026/001" required autofocus>
+      </label>
+      <label>Password
+        <input type="password" name="password" placeholder="Enter portal password" required>
+      </label>
+      <button type="submit" class="btn btn-teal btn-block">Sign In as Student</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="card" style="background:#FFFBEB;border-color:#FCD34D;text-align:center;">
+  <h3 style="margin:0 0 6px;color:#92400E;">Get the EMPS Mobile App</h3>
+  <p class="muted" style="margin:0 0 10px;">Install this app on your Android or iPhone home screen for one-tap access.</p>
+  <button type="button" class="btn btn-block js-install-btn" style="background:#F59E0B;color:#122645;" onclick="window.triggerPwaInstall()">
+    ⬇ Download / Install App on Phone
+  </button>
+  <div style="margin-top:8px;">
+    <a href="{{ url_for('install_page') }}" style="font-size:12px;font-weight:700;color:#1B365D;">See step-by-step Android &amp; iPhone guide →</a>
+  </div>
+</div>
+{% endblock %}

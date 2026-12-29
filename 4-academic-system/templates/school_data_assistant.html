@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}School Data Assistant{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>Ask the School Data Assistant</h2><p class="muted">Ask a question about approved academic summaries. Answers are calculated from school records and include supporting figures.</p></div><a class="btn btn-secondary" href="{{ url_for('academic_features.academic_centre', term=term, academic_year=academic_year) }}">Academic Centre</a></div>
+<section class="card"><form method="post" class="form">
+  <div class="inline-form"><label>Academic year<input type="number" name="academic_year" min="2000" max="2100" value="{{ academic_year }}" required></label><label>Term<select name="term">{% for item in ['Term 1','Term 2','Term 3'] %}<option {% if term == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label></div>
+  <label>Your question<textarea name="question" rows="3" maxlength="500" required placeholder="Which class has the lowest Mathematics performance this term?">{{ question }}</textarea></label>
+  <button type="submit">Ask question</button>
+</form>
+<p class="muted">Supported questions: lowest or highest class performance by subject; improving or declining subject trends; and topics learners struggle with. Results are limited to your assigned classes and subjects when you sign in as a teacher.</p>
+</section>
+{% if answer %}<section class="card" aria-live="polite"><h3>Answer</h3><p>{{ answer.text }}</p>{% if answer.figures %}<h4>Supporting figures · {{ answer.period or (term ~ ' ' ~ academic_year) }}</h4><div class="table-wrap"><table><thead><tr><th>Class / subject / topic</th><th>Evidence</th></tr></thead><tbody>{% for figure in answer.figures %}<tr><td>{{ figure.label }}</td><td>{{ figure.value }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}</section>{% endif %}
+<section class="card"><h3>How access is controlled</h3><p>The assistant runs a small set of read-only aggregate queries. It does not return student names, open-ended database results, or groups with fewer than three learners. Managers can query school-wide aggregates. Teachers see only classes and subjects assigned to them for the selected term and year. Questions are matched to approved query types, and no school records are sent to an external AI service.</p></section>
+{% endblock %}

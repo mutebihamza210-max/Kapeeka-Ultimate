@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — Portfolio{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('academic_features.portfolios') }}">← Pending portfolios</a></p>
+<section class="card"><h2>{{ student.full_name }}’s portfolio</h2><p class="muted">{{ student.reg_no }} · {{ student.class_name }} {{ student.stream }}</p></section>
+<section class="card">
+  <h3>Add an official achievement</h3>
+  <form method="post" enctype="multipart/form-data" class="portfolio-form">
+    <input type="hidden" name="action" value="add">
+    <label>Category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option>{{ category }}</option>{% endfor %}</select></label>
+    <label>Title<input name="title" maxlength="180" required></label>
+    <label>Date<input type="date" name="event_date"></label>
+    <label>Academic year<input type="number" name="academic_year" min="2000" max="2100" value="{{ current_year }}" required></label>
+    <label class="wide">Description<textarea name="description" rows="3" maxlength="3000"></textarea></label>
+    <label class="wide">Supporting file (optional)<input type="file" name="document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"></label>
+    <div class="wide"><button type="submit">Publish official entry</button></div>
+  </form>
+</section>
+<h3>Portfolio timeline</h3>
+{% for item in items %}
+<article class="card">
+  <span class="tag">{{ item.category }}</span> <span class="tag {% if item.status == 'Published' %}success{% elif item.status == 'Rejected' %}danger{% endif %}">{{ item.status }}</span>
+  <h3>{{ item.title }}</h3><p class="muted">{{ item.event_date or item.academic_year }}{% if item.created_by %} · Added by {{ item.created_by }}{% endif %}</p>
+  {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+  {% if item.file_stored_name %}<p><a href="{{ url_for('academic_features.download_student_portfolio_file', item_id=item.id) }}">Download {{ item.file_original_name or 'attachment' }}</a></p>{% endif %}
+  {% if item.status == 'Pending' %}<div style="display:flex;gap:8px;flex-wrap:wrap"><form method="post"><input type="hidden" name="action" value="review"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="status" value="Published"><button type="submit">Approve and publish</button></form><form method="post"><input type="hidden" name="action" value="review"><input type="hidden" name="item_id" value="{{ item.id }}"><input type="hidden" name="status" value="Rejected"><button type="submit" class="danger">Reject</button></form></div>{% endif %}
+</article>
+{% else %}<p class="empty">No portfolio entries yet.</p>{% endfor %}
+<style>.portfolio-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.portfolio-form label{display:grid;gap:6px;font-weight:600}.portfolio-form input,.portfolio-form select,.portfolio-form textarea{width:100%;box-sizing:border-box}.portfolio-form .wide{grid-column:1/-1}@media(max-width:640px){.portfolio-form{grid-template-columns:1fr}.portfolio-form .wide{grid-column:auto}}</style>
+{% endblock %}

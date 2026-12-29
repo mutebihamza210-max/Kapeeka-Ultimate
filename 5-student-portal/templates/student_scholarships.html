@@ -1,9 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Scholarships{% endblock %}
 {% block content %}
-<h2>My Scholarships</h2>
-<div class="table-wrap"><table><thead><tr><th>Scholarship</th><th>Sponsor</th><th>Award</th><th>Term</th><th>Status</th></tr></thead><tbody>
-{% for award in awards %}<tr><td>{{ award.name }}</td><td>{{ award.sponsor }}</td><td>{{ award.currency }} {{ award.award_amount }}</td><td>{{ award.term }}, {{ award.academic_year }}</td><td>{{ award.status }}</td></tr>
-{% else %}<tr><td colspan="5" class="empty">No current scholarship awards have been recorded.</td></tr>{% endfor %}
-</tbody></table></div>
+<h2>Scholarships &amp; Awards</h2>
+<table><thead><tr><th>Name</th><th>Sponsor</th><th class="num">Amount</th><th>Year</th><th>Term</th><th>Status</th></tr></thead>
+<tbody>{% for a in awards %}<tr><td>{{ a.name }}</td><td>{{ a.sponsor }}</td><td class="num">{{ a.currency }} {{ a.award_amount }}</td><td>{{ a.academic_year }}</td><td>{{ a.term }}</td><td><span class="tag success">{{ a.status }}</span></td></tr>{% else %}<tr><td colspan="6" class="empty">No scholarships recorded.</td></tr>{% endfor %}</tbody></table>
 {% endblock %}

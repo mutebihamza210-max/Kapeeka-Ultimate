@@ -1,13 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Academic Reports{% endblock %}
+{% block title %}Academic Reports — {{ school_name }}{% endblock %}
 {% block content %}
 
+<style>
+  .section-tabs { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
+  .section-tab {
+    padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:700;
+    border:2px solid #1B365D; color:#1B365D; background:#fff;
+  }
+  .section-tab.active { background:#1B365D; color:#fff; }
+  .sed-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; margin:8px 0; }
+  .sed-item { border:1px solid #cbd5e1; border-radius:6px; padding:6px; background:#f8fafc; }
+  .sed-item label { font-size:11px; display:block; margin-bottom:3px; font-weight:600; }
+  .sed-item input, .sed-item select { width:100%; font-size:12px; padding:3px; margin-top:2px; }
+  .print-only { display:none; }
+  @media print {
+    body * { visibility:hidden !important; }
+    #printClassRoster, #printClassRoster * { visibility:visible !important; }
+    #printClassRoster { display:block !important; position:absolute; inset:0; width:100%; box-sizing:border-box; padding:18px; color:#111; }
+    #printClassRoster table { width:100%; border-collapse:collapse; }
+    #printClassRoster th, #printClassRoster td { border:1px solid #555; padding:7px; text-align:left; }
+  }
+</style>
+
+<div class="section-tabs">
+  <a class="section-tab {% if section == 'nursery' %}active{% endif %}"
+     href="{{ url_for('dashboard', section='nursery', term=selected_term, academic_year=selected_year) }}">Nursery</a>
+  <a class="section-tab {% if section == 'lower' %}active{% endif %}"
+     href="{{ url_for('dashboard', section='lower', term=selected_term, academic_year=selected_year) }}">
+    Lower Primary (P.1 – P.3)
+  </a>
+  <a class="section-tab {% if section == 'upper' %}active{% endif %}"
+     href="{{ url_for('dashboard', section='upper', term=selected_term, academic_year=selected_year) }}">
+    Upper Primary (P.4 – P.7)
+  </a>
+</div>
+
 <div class="toolbar">
-  <h2>Class Reports</h2>
+  <h2>{{ "Nursery" if section == 'nursery' else ("Lower Primary" if section == 'lower' else "Upper Primary") }} — Class Reports</h2>
   <form method="get" class="inline-form">
+    <input type="hidden" name="section" value="{{ section }}">
     <label>Class
       <select name="class">
-        <option value="">Select class</option>
+        <option value="">All classes</option>
         {% for class_name in classes %}
           <option value="{{ class_name }}" {% if class_name == selected_class %}selected{% endif %}>
             {{ class_name }}
@@ -17,7 +52,7 @@
     </label>
     <label>Stream
       <select name="stream">
-        <option value="">Select stream</option>
+        <option value="">All streams</option>
         {% for stream_name in streams %}
           <option value="{{ stream_name }}" {% if stream_name == selected_stream %}selected{% endif %}>
             {{ stream_name }}
@@ -27,15 +62,40 @@
     </label>
     <label>Term
       <select name="term">
-        {% for term_name in ["Term 1", "Term 2", "Term 3"] %}
+        {% for term_name in terms %}
           <option value="{{ term_name }}" {% if term_name == selected_term %}selected{% endif %}>
             {{ term_name }}
           </option>
         {% endfor %}
       </select>
     </label>
+    <label>Academic year
+      <select name="academic_year">{% for year in academic_years %}<option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select>
+    </label>
+    <label>Search
+      <input type="search" name="q" value="{{ search_q }}" placeholder="Name, Reg No, LIN">
+    </label>
     <button type="submit">Apply</button>
+    {% if selected_class %}<button type="button" class="no-print" onclick="window.print()">Print class list</button>{% endif %}
   </form>
+</div>
+
+<div class="card" style="margin-bottom:14px;">
+  <strong>Subjects ({{ "Nursery" if section == 'nursery' else ("P.1–P.3" if section == 'lower' else "P.4–P.7") }}):</strong>
+  {% for sub in subjects %}<span class="tag" style="margin-right:4px;">{{ sub.name }}</span>{% endfor %}
+  <div class="muted" style="margin-top:6px;font-size:12px;">
+    <strong>Exam Sessions per Term:</strong> {{ exam_sessions | join(' · ') }}
+  </div>
+  <div class="muted" style="margin-top:4px;font-size:12px;">
+    {% if section == 'nursery' %}
+      Nursery learning areas: Language Development, Early Numeracy, Creative Activities, and Physical Development.
+    {% elif section == 'lower' %}
+      <strong>Grading (P.1–P.3):</strong> 90–100=A+, 80–89=A, 75–79=B+, 70–74=B, 60–69=C+, 50–59=C, 45–49=D, 40–44=E, 0–39=F
+    {% else %}
+      <strong>Grading (P.4–P.7):</strong> 90–100=D1, 80–89=D2, 70–79=C3, 60–69=C4, 55–59=C5, 50–54=C6, 40–49=P7, 35–39=P8, 0–34=F9
+      &nbsp;|&nbsp; <strong>Divisions:</strong> Div 1 (4–12), Div 2 (13–24), Div 3 (25–29), Div 4 (30–34), Ungraded (35–36)
+    {% endif %}
+  </div>
 </div>
 
 <div class="cards">
@@ -45,14 +105,33 @@
   <div class="card"><h3>All records</h3><strong>{{ student_stats.total }}</strong></div>
 </div>
 
+{% if selected_class %}
+<section id="printClassRoster" class="print-only">
+  <h1>{{ school_name }}</h1>
+  <h2>Student Class List</h2>
+  <p><strong>Class:</strong> {{ selected_class }} &nbsp; <strong>Stream:</strong> {{ selected_stream or 'All streams' }} &nbsp; <strong>Academic year:</strong> {{ selected_year }}</p>
+  <table>
+    <thead><tr><th>No.</th><th>Student Name</th><th>Reg No</th><th>LIN</th><th>Gender</th><th>Stream</th></tr></thead>
+    <tbody>
+      {% for student in class_roster %}
+      <tr><td>{{ loop.index }}</td><td>{{ student.full_name }}</td><td>{{ student.reg_no }}</td><td>{{ student.lin or '' }}</td><td>{{ student.gender or '' }}</td><td>{{ student.stream }}</td></tr>
+      {% else %}
+      <tr><td colspan="6">No active students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
 {% if selected_class and selected_stream %}
 <div class="card">
-  <h3>{{ selected_class }} — {{ selected_stream }} · {{ selected_term }}</h3>
+  <h3>{{ selected_class }} — {{ selected_stream }} · {{ selected_term }} {{ selected_year }}</h3>
   <form method="post" action="{{ url_for('compute_rankings') }}">
     <input type="hidden" name="class_name" value="{{ selected_class }}">
     <input type="hidden" name="stream" value="{{ selected_stream }}">
     <input type="hidden" name="term" value="{{ selected_term }}">
-    <button type="submit">Compute / Refresh Rankings</button>
+    <input type="hidden" name="academic_year" value="{{ selected_year }}">
+    <button type="submit">Compute / Refresh Rankings (E.O.T)</button>
   </form>
 </div>
 
@@ -62,27 +141,32 @@
   <table>
     <thead>
       <tr>
-        <th>Position</th>
-        <th>Student</th>
+        <th>Pos</th>
+        <th>Student / LIN</th>
         <th>Total</th>
         <th>Average</th>
         <th>Grade</th>
-        <th>Aggregate</th>
+        <th>Agg</th>
+        {% if section == 'upper' %}<th>Division</th>{% endif %}
         <th>Fees</th>
-        <th>Published</th>
-        <th>Report card</th>
-        <th>Comments / publication</th>
+        <th>Pub</th>
+        <th>Report Card</th>
       </tr>
     </thead>
     <tbody>
       {% for report in reports %}
       <tr>
-        <td>{{ report.position }} / {{ report.out_of }}</td>
-        <td>{{ report.full_name }}<br><code>{{ report.reg_no }}</code></td>
+        <td><strong>{{ report.position }} / {{ report.out_of }}</strong></td>
+        <td>
+          <strong>{{ report.full_name }}</strong><br>
+          <code>{{ report.reg_no }}</code>
+          {% if report.lin %}<br><span class="muted">LIN: {{ report.lin }}</span>{% endif %}
+        </td>
         <td>{{ report.total_marks }}</td>
         <td>{{ report.average_marks }}%</td>
-        <td>{{ report.grade }}</td>
+        <td><strong>{{ report.grade }}</strong></td>
         <td>{{ report.aggregate }}</td>
+        {% if section == 'upper' %}<td><strong>{{ report.division or 'Ungraded' }}</strong></td>{% endif %}
         <td>
           {% if report.fee.cleared %}
             <span class="tag">Cleared</span>
@@ -92,30 +176,78 @@
         </td>
         <td>{{ "Yes" if report.published else "No" }}</td>
         <td>
-          <a href="{{ url_for('report_card', student_id=report.student_id, term=selected_term) }}">
-            View / print
+          <a href="{{ url_for('report_card', student_id=report.student_id, term=selected_term, academic_year=selected_year) }}">
+            View / Print
           </a>
         </td>
-        <td>
-          <form method="post" action="{{ url_for('update_report', report_id=report.id) }}" class="form">
-            <input type="hidden" name="back_class" value="{{ selected_class }}">
-            <input type="hidden" name="back_stream" value="{{ selected_stream }}">
-            <input type="hidden" name="back_term" value="{{ selected_term }}">
-            <label>Teacher comment
-              <textarea name="teacher_comment" rows="2">{{ report.teacher_comment or "" }}</textarea>
-            </label>
-            <label>Head teacher comment
-              <textarea name="head_comment" rows="2">{{ report.head_comment or "" }}</textarea>
-            </label>
-            <label>Promotion status
-              <input type="text" name="promotion_status" value="{{ report.promotion_status or '' }}">
-            </label>
-            <label>
-              <input type="checkbox" name="published" value="1" {% if report.published %}checked{% endif %}>
-              Publish results
-            </label>
-            <button type="submit">Save report</button>
-          </form>
+      </tr>
+      <tr>
+        <td colspan="{% if section == 'upper' %}10{% else %}9{% endif %}" style="background:#f8fafc;">
+          <details>
+            <summary style="cursor:pointer;font-weight:600;color:#1B365D;">
+              Edit Report Card Details, LIN &amp; Social/Emotional Development — {{ report.full_name }}
+            </summary>
+            <form method="post" action="{{ url_for('update_report', report_id=report.id) }}" class="form" style="margin-top:8px;">
+              <input type="hidden" name="back_class" value="{{ selected_class }}">
+              <input type="hidden" name="back_stream" value="{{ selected_stream }}">
+              <input type="hidden" name="back_term" value="{{ selected_term }}">
+              <input type="hidden" name="academic_year" value="{{ selected_year }}">
+
+              <div class="sed-grid">
+                <label>Learner's ID Number (LIN)
+                  <input type="text" name="lin" value="{{ report.lin or '' }}" placeholder="e.g. EMPS-LIN-001">
+                </label>
+                <label>Class Teacher's Name
+                  <input type="text" name="teacher_name" value="{{ report.teacher_name or '' }}">
+                </label>
+                <label>Teacher's Initials
+                  <input type="text" name="teacher_initials" value="{{ report.teacher_initials or '' }}" placeholder="e.g. J.K.">
+                </label>
+                <label>Next Term Begins On
+                  <input type="date" name="next_term_begins" value="{{ report.next_term_begins or '' }}">
+                </label>
+                <label>Parent's Name
+                  <input type="text" name="parent_name" value="{{ report.parent_name or '' }}">
+                </label>
+                <label>Promotion Status {% if selected_term == 'Term 3' %}(Term 3){% endif %}
+                  <input type="text" name="promotion_status" value="{{ report.promotion_status or '' }}" placeholder="e.g. Promoted to P.5">
+                </label>
+              </div>
+
+              <h4 style="margin:10px 0 4px;">Social &amp; Emotional Development</h4>
+              <div class="sed-grid">
+                {% for key, label in social_items %}
+                <div class="sed-item">
+                  <label>{{ loop.index }}. {{ label }}</label>
+                  <select name="{{ key }}">
+                    <option value="">— Rating —</option>
+                    {% for opt in ['Excellent','Very Good','Good','Fair','Needs Support'] %}
+                      <option value="{{ opt }}" {% if report[key] == opt %}selected{% endif %}>{{ opt }}</option>
+                    {% endfor %}
+                  </select>
+                  <input type="text" name="{{ key }}_remark" value="{{ report[key + '_remark'] or '' }}" placeholder="Remark...">
+                </div>
+                {% endfor %}
+              </div>
+
+              <div class="sed-grid">
+                <label>Class Teacher's Remark
+                  <textarea name="teacher_comment" rows="2">{{ report.teacher_comment or "" }}</textarea>
+                </label>
+                <label>Headteacher's Comment
+                  <textarea name="head_comment" rows="2">{{ report.head_comment or "" }}</textarea>
+                </label>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:16px;margin-top:8px;">
+                <label>
+                  <input type="checkbox" name="published" value="1" {% if report.published %}checked{% endif %}>
+                  Publish results
+                </label>
+                <button type="submit">Save Report Details</button>
+              </div>
+            </form>
+          </details>
         </td>
       </tr>
       {% endfor %}
@@ -126,22 +258,105 @@
 <p class="empty">No ranked reports yet. Compute rankings after marks have been entered.</p>
 {% endif %}
 
-<div class="card">
-  <h3>Promote Active Students</h3>
-  <p class="muted">This moves all active students in the selected class and stream to the next class.</p>
-  <form method="post" action="{{ url_for('promote_class') }}" class="inline-form"
-        onsubmit="return confirm('Promote all active students in this class and stream?');">
-    <input type="hidden" name="class_name" value="{{ selected_class }}">
-    <input type="hidden" name="stream" value="{{ selected_stream }}">
-    <input type="hidden" name="term" value="{{ selected_term }}">
-    <label>New stream
-      <input type="text" name="new_stream" value="{{ selected_stream }}" required>
-    </label>
-    <button type="submit" class="danger">Promote class</button>
-  </form>
-</div>
-{% else %}
-<p class="empty">Select a class and stream to view reports and compute rankings.</p>
 {% endif %}
+
+<h2>Students Sorted by Class ({{ students_list|length }})</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Class</th>
+        <th>Stream</th>
+        <th>Student Name</th>
+        <th>Reg No</th>
+        <th>LIN (Learner's ID)</th>
+        <th>Marks Loaded ({{ selected_term }})</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in students_list %}
+      <tr>
+        <td><strong>{{ s.class_name }}</strong></td>
+        <td>{{ s.stream }}</td>
+        <td>{{ s.full_name }}</td>
+        <td><code>{{ s.reg_no }}</code></td>
+        <td>
+          <form method="post" action="{{ url_for('update_student_lin', student_id=s.id) }}" style="display:flex;gap:4px;">
+            <input type="hidden" name="section" value="{{ section }}">
+            <input type="hidden" name="class_name" value="{{ selected_class }}">
+            <input type="hidden" name="stream" value="{{ selected_stream }}">
+            <input type="hidden" name="term" value="{{ selected_term }}">
+            <input type="hidden" name="academic_year" value="{{ selected_year }}">
+            <input type="text" name="lin" value="{{ s.lin or '' }}" placeholder="Enter LIN" style="width:140px;padding:3px;">
+            <button type="submit" class="btn-small">Save</button>
+          </form>
+        </td>
+        <td>
+          {% if s.total_entries > 0 %}
+            <span class="tag" style="background:#dcfce7;color:#166534;font-weight:700;">
+              {{ s.subjects_loaded }}/{{ s.subjects_expected }} subj ({{ s.total_entries }} mark{{ 's' if s.total_entries != 1 else '' }})
+            </span>
+          {% elif s.all_terms_entries > 0 %}
+            <span class="tag" style="background:#fef9c3;color:#854d0e;font-weight:700;">
+              0 in {{ selected_term }} ({{ s.all_terms_entries }} in other terms)
+            </span>
+          {% else %}
+            <span class="tag" style="background:#f1f5f9;color:#64748b;">No marks yet</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('dashboard', section=section, **{'class': s.class_name, 'stream': s.stream, 'term': selected_term, 'academic_year': selected_year}) }}">Reports</a>
+          &nbsp;|&nbsp;
+          <a href="{{ url_for('official_transcript', student_id=s.id) }}">Transcript</a>
+          &nbsp;|&nbsp;
+          <a href="{{ url_for('academic_features.student_journey', student_id=s.id) }}">Journey</a>
+          &nbsp;|&nbsp;
+          <a href="{{ url_for('academic_features.manage_student_portfolio', student_id=s.id) }}">Portfolio</a>
+        </td>
+      </tr>
+      {% if s.total_entries > 0 %}
+      <tr>
+        <td colspan="7" style="background:#f8fafc;padding:6px 12px;">
+          <details {% if search_q %}open{% endif %}>
+            <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:#1B365D;">
+              View Loaded Marks for {{ s.full_name }} ({{ selected_term }})
+            </summary>
+            <table style="margin-top:6px;font-size:12.5px;">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th class="num">B.O.T</th>
+                  <th class="num">Mid-Term</th>
+                  <th class="num">E.O.T</th>
+                  <th class="num">Grade</th>
+                  <th>Remark</th>
+                  <th class="num">Tr's Initials</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for mr in s.marks_rows %}
+                <tr>
+                  <td><strong>{{ mr.subject }}</strong></td>
+                  <td class="num">{{ mr.bot if mr.bot is not none else '—' }}</td>
+                  <td class="num">{{ mr.mid if mr.mid is not none else '—' }}</td>
+                  <td class="num">{{ mr.eot if mr.eot is not none else '—' }}</td>
+                  <td class="num"><strong>{{ mr.grade }}</strong></td>
+                  <td>{{ mr.teacher_remark or '—' }}</td>
+                  <td class="num">{{ mr.teacher_initials or '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </details>
+        </td>
+      </tr>
+      {% endif %}
+      {% else %}
+      <tr><td colspan="7" class="empty">No active students found{% if search_q %} matching "{{ search_q }}"{% endif %}.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 
 {% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Academic Centre{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>Academic Centre</h2><p class="muted">Manage teaching and learning, then use performance patterns to focus support.</p></div>
+<form method="get" class="inline-form"><label>Year<select name="academic_year">{% for year in academic_years %}<option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></label><label>Term<select name="term">{% for item in ['Term 1','Term 2','Term 3'] %}<option {% if item == term %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label><button>Update</button></form></div>
+
+<section class="centre-metrics">
+  <div class="card"><h3>Active learners</h3><strong>{{ counts.students }}</strong></div><div class="card"><h3>Class / streams</h3><strong>{{ counts.classes }}</strong></div><div class="card"><h3>Subjects</h3><strong>{{ counts.subjects }}</strong></div><div class="card"><h3>Assignments · {{ term }}</h3><strong>{{ counts.assignments }}</strong></div><div class="card"><h3>Lesson plans · {{ term }}</h3><strong>{{ counts.lesson_plans }}</strong></div>
+</section>
+<section class="card"><h3>Teaching and assessment</h3><div class="centre-links">
+  <a class="centre-link" href="{{ url_for('dashboard') }}"><h3>Classes, streams &amp; marks</h3><p>Open class registers, enter continuous assessment and examination marks, compute rankings, and publish report cards.</p><span>Open marks and reports →</span></a>
+  <a class="centre-link" href="{{ url_for('academic_features.curriculum') }}"><h3>Subjects, teachers &amp; exams</h3><p>Manage the subject catalog, allocate teachers through timetables, publish syllabi, and schedule examinations.</p><span>Open curriculum →</span></a>
+  <a class="centre-link" href="{{ url_for('academic_features.assignments') }}"><h3>Assignments</h3><p>Create work, review submissions, and record marks and feedback.</p><span>Manage assignments →</span></a>
+  <a class="centre-link" href="{{ url_for('academic_features.topic_assessments') }}"><h3>Topic assessments</h3><p>Record learner marks against a taught topic to identify common learning gaps.</p><span>Record topic marks →</span></a>
+  <a class="centre-link" href="{{ url_for('academic_features.classroom_insights', term=term, academic_year=academic_year) }}"><h3>Classroom delivery</h3><p>Review lesson coverage, syllabus completion, subject performance, and assignment completion.</p><span>View classroom insights →</span></a>
+  <a class="centre-link" href="{{ url_for('academic_features.analytics', term=term, academic_year=academic_year) }}"><h3>Full analytics</h3><p>View learner progress, attendance, class comparisons, and declining student trends.</p><span>Open analytics →</span></a>
+  <a class="centre-link centre-link-feature" href="{{ url_for('academic_features.school_data_assistant', term=term, academic_year=academic_year) }}"><h3>Ask the School Data Assistant</h3><p>Ask an approved question and see the aggregate figures behind the answer.</p><span>Ask a question →</span></a>
+</div></section>
+
+<section class="card"><h3>Academic Performance Intelligence · {{ term }} {{ academic_year }}</h3><p class="muted">Subject changes compare the latest two terms that have marks recorded. Topic flags need at least two recorded learner marks and show a low average or at least half below 50%. Class support flags use a class average below 50%.</p>
+<h4>Subjects improving or declining</h4><div class="table-wrap"><table><thead><tr><th>Subject</th><th>Previous period</th><th>Latest period</th><th>Change</th><th>Signal</th></tr></thead><tbody>
+{% for item in subject_trends %}<tr><td>{{ item.subject }}</td><td>{{ item.previous }}%</td><td>{{ item.current }}%</td><td>{{ '%+.1f'|format(item.change) }} points</td><td><span class="tag {% if item.direction == 'Declining' %}danger{% elif item.direction == 'Improving' %}success{% endif %}">{{ item.direction }}</span></td></tr>{% else %}<tr><td colspan="5" class="empty">Two recorded result periods are needed to compare subject trends.</td></tr>{% endfor %}</tbody></table></div>
+<div class="cards" style="margin-top:16px"><div><h4>Topics needing attention</h4><div class="table-wrap"><table><thead><tr><th>Topic</th><th>Class / subject</th><th>Mean</th><th>Below 50%</th></tr></thead><tbody>{% for item in topic_rows %}<tr><td>{{ item.topic }}</td><td>{{ item.class_name }} ({{ item.stream }}) · {{ item.subject }}</td><td>{{ item.average }}%</td><td>{{ item.below_50 }} / {{ item.learners }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No topic assessment flags for this period. Record topic marks to start seeing learning gaps.</td></tr>{% endfor %}</tbody></table></div></div>
+<div><h4>Classes to review</h4><div class="table-wrap"><table><thead><tr><th>Class / stream</th><th>Learners</th><th>Average</th></tr></thead><tbody>{% for item in support_classes %}<tr><td>{{ item.class_name }} ({{ item.stream }})</td><td>{{ item.learners }}</td><td><span class="tag danger">{{ item.average }}%</span></td></tr>{% else %}<tr><td colspan="3" class="empty">No classes are below the 50% review threshold for this period.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</section>
+<style>
+.centre-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.centre-metrics .card{margin:0;border-top:3px solid var(--brand-emerald)!important}
+.centre-metrics strong{display:block;color:var(--brand-navy);font-size:28px;line-height:1.2;margin-top:6px}
+.centre-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.centre-link{display:flex;flex-direction:column;align-items:flex-start;min-height:170px;padding:18px 20px;border:1px solid var(--border)!important;border-top:3px solid var(--brand-emerald)!important;border-radius:var(--radius);background:var(--bg-card);box-shadow:var(--shadow-sm);color:var(--text-main)!important;text-decoration:none!important;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.centre-link:nth-child(3n+2){border-top-color:var(--brand-navy)!important}.centre-link:nth-child(3n){border-top-color:var(--brand-gold-bright)!important}
+.centre-link:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--brand-emerald)!important}
+.centre-link h3{font-size:16px;color:var(--brand-navy);margin:2px 0 8px}.centre-link p{font-size:14px;line-height:1.55;color:var(--text-muted);margin:0 0 14px}.centre-link span{margin-top:auto;color:var(--brand-emerald-dark);font-size:13px;font-weight:700}.centre-link-feature{background:linear-gradient(135deg,#f0fdfa,#fff);border-color:#99f6e4!important}
+.cards{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:16px;margin-top:16px}.cards h4{margin:0 0 10px;color:var(--brand-navy)}
+@media(max-width:760px){.cards{grid-template-columns:1fr}.centre-link{min-height:145px}}
+</style>
+{% endblock %}

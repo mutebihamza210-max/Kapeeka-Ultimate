@@ -1,8 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Syllabi{% endblock %}
 {% block content %}
-<h2>My Class Syllabi</h2>
-{% for syllabus in syllabi %}
-<article class="card"><h3>{{ syllabus.subject }} — {{ syllabus.title }}</h3><p>{{ syllabus.term }} · {{ syllabus.class_name }} ({{ syllabus.stream }})</p><div style="white-space:pre-wrap;">{{ syllabus.content }}</div></article>
-{% else %}<p class="empty">No syllabus has been published for your class yet.</p>{% endfor %}
+<h2>Class Syllabi — {{ student.class_name }} ({{ student.stream }})</h2>
+{% for s in syllabi %}<div class="card"><h3>{{ s.subject }} — {{ s.title }} ({{ s.term }})</h3><p>{{ s.content }}</p></div>{% else %}<p class="empty">No syllabi published yet.</p>{% endfor %}
 {% endblock %}

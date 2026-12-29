@@ -1,12 +1,12 @@
 import os
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 from werkzeug.utils import secure_filename
 
-from db_pg import get_db
+from db_sqlite import get_db
 
 
 portal_features = Blueprint("portal_features", __name__)
@@ -16,6 +16,25 @@ PRIVATE_UPLOAD_DIR = Path(
 )
 SUBMISSION_EXTENSIONS = {".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"}
 MAX_SUBMISSION_BYTES = 10 * 1024 * 1024
+PORTFOLIO_CATEGORIES = (
+    "Project", "Certificate", "Award", "Sports achievement",
+    "Creative work", "Leadership activity", "Academic milestone",
+)
+PORTFOLIO_EXTENSIONS = {".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _parse_dt(value):
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value
+    text = str(value).strip().replace("T", " ").rstrip("Z")
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
 
 
 def current_student(conn):
@@ -26,6 +45,100 @@ def current_student(conn):
     if not student:
         abort(403)
     return student
+
+
+@portal_features.route("/portfolio")
+def student_portfolio():
+    conn = get_db()
+    student = current_student(conn)
+    items = conn.execute(
+        """SELECT * FROM student_portfolio_items WHERE student_id = ?
+           ORDER BY CASE status WHEN 'Pending' THEN 0 WHEN 'Published' THEN 1 ELSE 2 END,
+                    COALESCE(event_date, '') DESC, id DESC""",
+        (student["id"],),
+    ).fetchall()
+    conn.close()
+    return render_template(
+        "portfolio.html", student=student, items=items,
+        categories=PORTFOLIO_CATEGORIES, current_year=date.today().year,
+    )
+
+
+@portal_features.route("/portfolio/add", methods=["POST"])
+def add_portfolio_item():
+    conn = get_db()
+    student = current_student(conn)
+    category = request.form.get("category", "").strip()
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    event_date = request.form.get("event_date", "").strip()
+    try:
+        academic_year = int(request.form.get("academic_year", date.today().year))
+        if event_date:
+            date.fromisoformat(event_date)
+    except (TypeError, ValueError):
+        conn.close()
+        flash("Enter a valid date and academic year.", "error")
+        return redirect(url_for("portal_features.student_portfolio"))
+    if category not in PORTFOLIO_CATEGORIES or not title or not 2000 <= academic_year <= 2100:
+        conn.close()
+        flash("Choose a category, enter a title, and use a valid academic year.", "error")
+        return redirect(url_for("portal_features.student_portfolio"))
+
+    uploaded = request.files.get("document")
+    original_name = ""
+    stored_name = ""
+    saved_path = None
+    if uploaded and uploaded.filename:
+        original_name = secure_filename(uploaded.filename)
+        extension = Path(original_name).suffix.lower()
+        content = uploaded.read(MAX_SUBMISSION_BYTES + 1)
+        uploaded.stream.seek(0)
+        if not original_name or extension not in PORTFOLIO_EXTENSIONS or not content or len(content) > MAX_SUBMISSION_BYTES:
+            conn.close()
+            flash("Use a non-empty PDF, Word document, or image under 10 MB.", "error")
+            return redirect(url_for("portal_features.student_portfolio"))
+        directory = PRIVATE_UPLOAD_DIR / "student_portfolio"
+        directory.mkdir(parents=True, exist_ok=True)
+        stored_name = f"{uuid.uuid4().hex}{extension}"
+        saved_path = directory / stored_name
+        uploaded.save(saved_path)
+
+    try:
+        conn.execute(
+            """INSERT INTO student_portfolio_items
+               (student_id, category, title, description, event_date, academic_year,
+                file_original_name, file_stored_name, status, created_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)""",
+            (student["id"], category, title, description, event_date, academic_year,
+             original_name, stored_name, student["reg_no"]),
+        )
+        conn.commit()
+    except Exception:
+        conn.close()
+        if saved_path and saved_path.exists():
+            saved_path.unlink()
+        raise
+    conn.close()
+    flash("Portfolio item submitted for school review.", "success")
+    return redirect(url_for("portal_features.student_portfolio"))
+
+
+@portal_features.route("/portfolio/<int:item_id>/file")
+def download_portfolio_file(item_id):
+    conn = get_db()
+    student = current_student(conn)
+    item = conn.execute(
+        "SELECT file_stored_name, file_original_name FROM student_portfolio_items WHERE id = ? AND student_id = ?",
+        (item_id, student["id"]),
+    ).fetchone()
+    conn.close()
+    if not item or not item["file_stored_name"]:
+        abort(404)
+    return send_from_directory(
+        PRIVATE_UPLOAD_DIR / "student_portfolio", item["file_stored_name"],
+        as_attachment=True, download_name=item["file_original_name"],
+    )
 
 
 def matching_class(class_name, stream, student):
@@ -115,7 +228,8 @@ def submit_assignment(assignment_id):
         (assignment_id, student["id"]),
     ).fetchone()
 
-    if assignment["due_at"] and datetime.now() > assignment["due_at"]:
+    due_at = _parse_dt(assignment["due_at"])
+    if due_at and datetime.now() > due_at:
         conn.close()
         flash("The assignment deadline has passed.", "error")
         return redirect(url_for("portal_features.assignments"))
@@ -324,11 +438,13 @@ def take_quiz(quiz_id):
         conn.close()
         abort(404)
     now = datetime.now()
-    if quiz["opens_at"] and now < quiz["opens_at"]:
+    opens_at = _parse_dt(quiz["opens_at"])
+    if opens_at and now < opens_at:
         conn.close()
         flash("This quiz is not open yet.", "error")
         return redirect(url_for("portal_features.quizzes"))
-    if quiz["closes_at"] and now > quiz["closes_at"]:
+    closes_at = _parse_dt(quiz["closes_at"])
+    if closes_at and now > closes_at:
         conn.close()
         flash("The quiz closing time has passed.", "error")
         return redirect(url_for("portal_features.quizzes"))

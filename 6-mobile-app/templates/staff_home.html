@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tabs">
+  <a href="{{ url_for('staff_home', section='nursery') }}" class="tab {% if section == 'nursery' %}active{% endif %}">Nursery</a>
+  <a href="{{ url_for('staff_home', section='lower') }}" class="tab {% if section == 'lower' %}active{% endif %}">Lower (P.1–P.3)</a>
+  <a href="{{ url_for('staff_home', section='upper') }}" class="tab {% if section == 'upper' %}active{% endif %}">Upper (P.4–P.7)</a>
+</div>
+
+<div class="card" style="background:#EFF6FF;border-color:#BFDBFE;">
+  <h2 style="margin-bottom:4px;">Quick Search Student to Add Marks</h2>
+  <form method="get" action="{{ url_for('staff_marks') }}">
+    <input type="hidden" name="section" value="{{ section }}">
+    <input type="search" name="q" placeholder="Type student name, Reg No, or LIN...">
+    <button type="submit" class="btn btn-block" style="margin-top:8px;">Search &amp; Enter Marks</button>
+  </form>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="label">{{ "Nursery" if section == 'nursery' else ("P.1–P.3" if section == 'lower' else "P.4–P.7") }} Students</div>
+    <div class="value">{{ section_count }}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Total Active School</div>
+    <div class="value">{{ total_active }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>{{ "Nursery" if section == 'nursery' else ("Lower Primary (P.1–P.3)" if section == 'lower' else "Upper Primary (P.4–P.7)") }} Subjects</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+    {% for s in subjects %}<span class="badge">{{ s.name }}</span>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>Recent Marks Entered</h3>
+  {% for r in recent_results %}
+  <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div>
+      <strong>{{ r.full_name }}</strong> <span class="muted">({{ r.class_name }})</span><br>
+      <span class="muted">{{ r.subject }} · {{ r.term }} · {{ r.exam_type }}</span>
+    </div>
+    <div style="text-align:right;">
+      <strong>{{ r.marks }}%</strong><br>
+      <span class="badge gold">{{ r.grade }}</span>
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">No marks entered yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

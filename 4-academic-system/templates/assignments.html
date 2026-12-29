@@ -8,6 +8,7 @@
     <label>Stream <input name="stream" value="All"></label>
     <label>Subject <select name="subject" required>{% for subject in subjects %}<option value="{{ subject.name }}">{{ subject.name }}</option>{% endfor %}</select></label>
     <label>Term <select name="term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select></label>
+    <label>Academic year <input type="number" name="academic_year" min="2000" max="2100" value="{{ current_year }}" required></label>
   </div>
   <label>Title <input name="title" required></label>
   <label>Instructions <textarea name="instructions" rows="4" required></textarea></label>

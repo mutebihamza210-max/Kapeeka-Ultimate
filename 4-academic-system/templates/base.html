@@ -10,21 +10,28 @@
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <body>
   <header class="no-print">
-    <div>
+    <div><div style="display:flex;align-items:center;gap:12px;"><img src="{{ url_for('static', filename='logo.png') }}" alt="School Logo" style="height:48px;width:48px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;flex-shrink:0;"><div>
       <h1>{{ school_name }} — Academic Management</h1>
       <p class="muted" style="margin:2px 0 0;">"{{ school_motto }}"</p>
-    </div>
+    </div></div>
     <nav>
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}">Rankings &amp; Reports</a>
+        <a href="{{ url_for('notifications_page') }}">Notifications{% if unread_notification_count %} <span class="tag danger">{{ unread_notification_count }}</span>{% endif %}</a>
+        <a href="{{ url_for('academic_features.academic_centre') }}">Academic Centre</a>
+        <a href="{{ url_for('academic_features.school_data_assistant') }}">School Data Assistant</a>
         <a href="{{ url_for('academic_features.curriculum') }}">Curriculum</a>
         <a href="{{ url_for('academic_features.assignments') }}">Assignments</a>
         <a href="{{ url_for('academic_features.quizzes') }}">Quizzes</a>
+        <a href="{{ url_for('academic_features.progress_alerts') }}">Progress alerts{% if decline_alert_count %} <span class="tag danger">{{ decline_alert_count }}</span>{% endif %}</a>
+        <a href="{{ url_for('academic_features.classroom_insights') }}">Classroom insights</a>
         {% if session.get('role') in ['admin', 'head_teacher', 'academic'] %}
           <a href="{{ url_for('academic_features.attendance') }}">Attendance</a>
           <a href="{{ url_for('academic_features.admissions') }}">Admissions</a>
           <a href="{{ url_for('academic_features.scholarships') }}">Scholarships</a>
           <a href="{{ url_for('academic_features.analytics') }}">Analytics</a>
+          <a href="{{ url_for('academic_features.portfolios') }}">Portfolios</a>
+        <a href="{{ url_for('export_merit_csv') }}">Merit CSV</a>
           <a href="{{ url_for('academic_features.announcements') }}">Announcements</a>
           <a href="{{ url_for('academic_features.course_registration') }}">Course registrations</a>
         {% endif %}
@@ -42,5 +49,16 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    (() => {
+      const token = {{ csrf_token_value()|tojson }};
+      document.querySelectorAll('form').forEach((form) => {
+        if ((form.method || 'get').toLowerCase() !== 'post' || form.querySelector('[name="csrf_token"]')) return;
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'csrf_token'; input.value = token;
+        form.appendChild(input);
+      });
+    })();
+  </script>
 </body>
 </html>

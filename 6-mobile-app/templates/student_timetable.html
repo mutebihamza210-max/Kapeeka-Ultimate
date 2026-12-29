@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Exam &amp; Test Timetable</h2>
+  <div class="muted">{{ student.class_name }} ({{ student.stream }})</div>
+</div>
+
+{% for t in items %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong>{{ t.subject }} — {{ t.title }}</strong>
+    <span class="badge">{{ t.item_type|upper }}</span>
+  </div>
+  <div class="muted" style="margin-top:4px;">{{ t.exam_date }} · {{ t.start_time }}–{{ t.end_time }} · {{ t.venue }}</div>
+</div>
+{% else %}
+<div class="card"><p class="muted">No exams or tests scheduled yet.</p></div>
+{% endfor %}
+{% endblock %}

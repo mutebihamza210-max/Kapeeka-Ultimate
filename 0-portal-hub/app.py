@@ -1,8 +1,7 @@
 from flask import Flask, render_template
-import os
 
 app = Flask(__name__)
-SCHOOL_NAME = "Kapeeka High School"
+SCHOOL_NAME = "English Medium Nursery & Primary School"
 SCHOOL_MOTTO = "We Embrace Victory"
 
 
@@ -10,7 +9,5 @@ SCHOOL_MOTTO = "We Embrace Victory"
 def home():
     return render_template("index.html", school_name=SCHOOL_NAME, motto=SCHOOL_MOTTO)
 
-
 if __name__ == "__main__":
-    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
-    app.run(host="127.0.0.1", port=5001, debug=debug_mode)
+    app.run(host="0.0.0.0", port=5005, debug=False)

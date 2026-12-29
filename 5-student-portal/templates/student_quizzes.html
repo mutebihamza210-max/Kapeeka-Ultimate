@@ -1,13 +1,16 @@
 {% extends "base.html" %}
-{% block title %}My Quizzes{% endblock %}
 {% block content %}
-<h2>My Quizzes</h2>
-<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Subject / term</th><th>Availability</th><th>Result / action</th></tr></thead><tbody>
-{% for quiz in quizzes %}<tr>
-  <td><strong>{{ quiz.title }}</strong><p>{{ quiz.instructions }}</p></td>
-  <td>{{ quiz.subject }} · {{ quiz.term }}</td>
-  <td>{{ quiz.opens_at or "Open anytime" }} – {{ quiz.closes_at or "No closing time" }}</td>
-  <td>{% if quiz.submitted_at %}Submitted {{ quiz.submitted_at }} · {{ quiz.score }} / {{ quiz.max_score }}{% else %}<a class="btn-small" href="{{ url_for('portal_features.take_quiz', quiz_id=quiz.id) }}">Take quiz</a>{% endif %}</td>
-</tr>{% else %}<tr><td colspan="4" class="empty">No quizzes have been published for your class.</td></tr>{% endfor %}
-</tbody></table></div>
+<h2>Quizzes — {{ student.class_name }} ({{ student.stream }})</h2>
+{% for q in quizzes %}
+<div class="card">
+  <h3>{{ q.title }} <span class="tag">{{ q.subject }}</span></h3>
+  <p>{{ q.instructions }}</p>
+  <p class="muted">Opens: {{ q.opens_at or "Anytime" }} · Closes: {{ q.closes_at or "No limit" }}</p>
+  {% if q.submitted_at %}
+    <p><span class="tag success">Submitted</span> Score: {{ q.score }} / {{ q.max_score }}</p>
+  {% else %}
+    <a class="btn" href="{{ url_for('portal_features.take_quiz', quiz_id=q.id) }}">Take Quiz</a>
+  {% endif %}
+</div>
+{% else %}<p class="empty">No quizzes available.</p>{% endfor %}
 {% endblock %}

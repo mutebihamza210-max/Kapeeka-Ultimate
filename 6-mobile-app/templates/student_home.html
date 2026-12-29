@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="display:flex;align-items:center;gap:14px;">
+  {% if student.photo_filename %}
+    <img src="{{ url_for('serve_photo', filename=student.photo_filename) }}" alt="Photo" style="width:68px;height:68px;border-radius:14px;object-fit:cover;border:2px solid #0D9488;">
+  {% else %}
+    <div style="width:68px;height:68px;border-radius:14px;background:#EFF6FF;color:#1B365D;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex-shrink:0;">{{ student.full_name[:2].upper() }}</div>
+  {% endif %}
+  <div>
+    <h2 style="margin:0;">{{ student.full_name }}</h2>
+    <div class="muted">{{ student.class_name }} ({{ student.stream }}) · {{ "Nursery" if is_nursery else ("Lower Primary" if is_lower else "Upper Primary") }}</div>
+    <div class="muted">Reg: <strong>{{ student.reg_no }}</strong>{% if student.lin %} · LIN: <strong>{{ student.lin }}</strong>{% endif %}</div>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="label">Attendance Rate</div>
+    <div class="value">{% if att_rate is not none %}{{ att_rate }}%{% else %}—{% endif %}</div>
+  </div>
+  <div class="kpi">
+    <div class="label">Results Recorded</div>
+    <div class="value">{{ res_cnt }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Quick Access</h3>
+  <div style="display:grid;gap:8px;">
+    <a href="{{ url_for('student_results') }}" class="btn btn-block">📊 View Results &amp; Report Card</a>
+    <a href="{{ url_for('student_timetable') }}" class="btn btn-teal btn-block">📅 Exam &amp; Test Timetable</a>
+    <a href="{{ url_for('student_attendance') }}" class="btn btn-block" style="background:#334155;">✅ Attendance History</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Student Progress Alerts{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h2>Student progress alerts</h2>
+    <p class="muted">A recommendation appears when a student's latest subject mark drops by 10 or more points, or drops by at least 5 points for two consecutive terms.</p>
+  </div>
+  {% if session.get('role') in ['admin', 'head_teacher', 'academic'] %}<a class="btn btn-secondary" href="{{ url_for('academic_features.curriculum') }}">Review teacher assignments</a>{% endif %}
+</div>
+
+{% if alerts %}
+<div class="cards">
+  <div class="card"><h3>Students needing review</h3><strong>{{ alerts|map(attribute='student_id')|unique|list|length }}</strong></div>
+  <div class="card"><h3>Subject alerts</h3><strong>{{ alerts|length }}</strong></div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Student</th><th>Class / subject</th><th>Previous term</th><th>Latest term</th><th>Assigned teacher</th><th>Recommended next step</th></tr></thead><tbody>
+{% for alert in alerts %}<tr>
+  <td><strong>{{ alert.student_name }}</strong><br><small class="muted">{{ alert.reg_no }}</small></td>
+  <td>{{ alert.class_name }} ({{ alert.stream }})<br><strong>{{ alert.subject }}</strong></td>
+  <td>{{ alert.previous_mark|round(1) }}%<br><small class="muted">Previous term</small></td>
+  <td><span class="tag danger">{{ alert.current_mark|round(1) }}% · −{{ alert.decline }} points</span><br><small class="muted">{{ alert.term }} {{ alert.academic_year }}</small></td>
+  <td>{% if alert.teacher_name %}{{ alert.teacher_name }}{% if alert.teacher_username %}<br><small class="muted">{{ alert.teacher_username }}</small>{% endif %}{% else %}<span class="tag pending">No teacher assigned</span>{% endif %}</td>
+  <td>{{ alert.recommendation }}<br><a class="btn btn-small" href="{{ url_for('academic_features.student_journey', student_id=alert.student_id) }}">Review student journey</a></td>
+</tr>{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="card"><p class="empty">No declining subject trends need follow-up right now.</p></div>
+{% endif %}
+
+{% if session.get('role') in ['admin', 'head_teacher', 'academic'] %}
+<p class="muted">Teacher assignment comes from the academic timetable. When a subject has no timetable teacher, the system uses the teacher recorded on the latest mark. Add teacher names to the timetable to route future alerts to the right teacher account.</p>
+{% endif %}
+{% endblock %}

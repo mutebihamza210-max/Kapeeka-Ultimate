@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Notifications â€” {{ school_name }}{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>Notifications</h2><p class="muted">Announcements and marks updates sent to your account.</p></div>
+{% if unread_notification_count %}<form method="post" action="{{ url_for('mark_notifications_read') }}"><button type="submit" class="btn btn-secondary">Mark all as read</button></form>{% endif %}</div>
+{% for item in notifications %}<article class="card notification-card {% if not item.read_at %}unread{% endif %}"><div class="notification-heading"><h3>{{ item.title }}</h3><span class="tag {{ item.category }}">{{ item.category|replace('_', ' ')|title }}</span></div><p>{{ item.body }}</p><small class="muted">{{ item.created_at }}{% if item.created_by %} Â· {{ item.created_by }}{% endif %}</small></article>
+{% else %}<div class="card"><p class="empty">You have no notifications yet.</p></div>{% endfor %}
+<style>.notification-card.unread{border-left:4px solid var(--brand-emerald)!important}.notification-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.notification-heading h3{color:var(--brand-navy);font-size:16px}.notification-card p{margin:10px 0}</style>
+{% endblock %}

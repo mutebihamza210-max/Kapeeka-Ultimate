@@ -1,5 +1,6 @@
 import sqlite3
 import os
+import secrets
 from werkzeug.security import generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -138,12 +139,23 @@ if conn.execute("SELECT COUNT(*) FROM subjects").fetchone()[0] == 0:
     ]
     conn.executemany("INSERT INTO subjects (name, code) VALUES (?, ?)", subjects)
 
-# Seed default admin
+# Bootstrap the first admin only from local environment values. Never reset an
+# existing admin password when the initializer is run again.
+bootstrap_username = os.environ.get("BOOTSTRAP_ADMIN_USERNAME", "").strip()
+bootstrap_password = os.environ.get("BOOTSTRAP_ADMIN_PASSWORD", "")
 if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
-    conn.execute(
-        "INSERT INTO users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)",
-        ("admin", generate_password_hash("admin123"), "Head Teacher / Admin", "admin")
-    )
+    if bootstrap_username and bootstrap_password:
+        conn.execute(
+            "INSERT INTO users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)",
+            (bootstrap_username, generate_password_hash(bootstrap_password), "Head Teacher / Admin", "admin")
+        )
+    elif os.environ.get("APP_ENV", "").lower() != "production":
+        temp_password = secrets.token_urlsafe(24)
+        conn.execute(
+            "INSERT INTO users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)",
+            ("admin", generate_password_hash(temp_password), "Head Teacher / Admin", "admin")
+        )
+        print(f"Initial administrator created. Username: admin | Temporary password: {temp_password}")
 
 conn.commit()
 conn.close()

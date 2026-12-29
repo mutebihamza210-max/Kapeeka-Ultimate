@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Official Transcript — {{ student.full_name }}{% endblock %}
+{% block portal_name %}Student Management{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--brand-navy);padding-bottom:14px;margin-bottom:18px;">
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;"><img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="height:56px;width:56px;object-fit:contain;"><h2 style="margin:0;font-size:22px;">{{ school_name }} — Official Academic Transcript</h2></div>
+      <p class="muted" style="margin:4px 0 0;">"{{ school_motto }}" · Generated {{ generated_on }}</p>
+    </div>
+    <div class="no-print" style="display:flex;gap:8px;">
+      <button type="button" class="primary" onclick="window.print()">Print Transcript</button>
+      <a class="btn btn-secondary" href="{{ url_for('student_profile', student_id=student.id) }}">← Back</a>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:18px;font-size:13.5px;">
+    <div><strong>Student Name:</strong> {{ student.full_name }}</div>
+    <div><strong>Registration No:</strong> <code>{{ student.reg_no }}</code></div>
+    <div><strong>Level / Class:</strong> {{ student.level }} — {{ student.class_name }} ({{ student.stream }})</div>
+    <div><strong>Residence:</strong> {{ student.residence }}</div>
+    <div><strong>Status:</strong> {{ student.status }}</div>
+    <div><strong>Overall Subject Average:</strong> {{ overall_avg }}%</div>
+  </div>
+  {% for term, items in grouped.items() %}
+  <h3 style="color:var(--brand-navy);margin:16px 0 8px;">{{ term }}</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Subject</th><th>Class</th><th>Exam Type</th><th class="num">Marks</th><th>Entered By</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td>{{ r.subject }}</td>
+        <td>{{ r.class_name }} ({{ r.stream }})</td>
+        <td>{{ r.exam_type }}</td>
+        <td class="num"><strong>{{ r.marks }}</strong></td>
+        <td>{{ r.entered_by or '—' }}</td>
+        <td>{{ (r.created_at or '')[:10] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="empty">No subject marks have been recorded for this student yet.</p>
+  {% endfor %}
+
+  {% if reports %}
+  <h3 style="color:var(--brand-navy);margin:18px 0 8px;">Termly Summary &amp; Promotion</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Term</th><th class="num">Total</th><th class="num">Average</th><th>Grade</th><th class="num">Aggregate</th><th>Position</th><th>Promotion</th></tr></thead>
+    <tbody>
+      {% for rep in reports %}
+      <tr>
+        <td>{{ rep.term }}</td>
+        <td class="num">{{ rep.total_marks }}</td>
+        <td class="num">{{ rep.average_marks }}</td>
+        <td>{{ rep.grade }}</td>
+        <td class="num">{{ rep.aggregate }}</td>
+        <td>{{ rep.position }} / {{ rep.out_of }}</td>
+        <td>{{ rep.promotion_status or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</div>
+{% endblock %}

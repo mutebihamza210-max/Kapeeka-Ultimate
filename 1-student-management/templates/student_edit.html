@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ student.full_name }}{% endblock %}
+{% block portal_name %}Student Management{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:0 auto;">
+  <h2 style="margin-top:0;">Edit Student Profile — {{ student.reg_no }}</h2>
+  <form method="post" enctype="multipart/form-data" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+    <label>Full Name <input type="text" name="full_name" value="{{ student.full_name }}" required style="width:100%;"></label>
+    <label>Age <input type="number" name="age" value="{{ student.age or '' }}" min="3" max="30" style="width:100%;"></label>
+    <label>Gender
+      <select name="gender" style="width:100%;">
+        <option value="" {% if not student.gender %}selected{% endif %}>Select</option>
+        <option value="Male" {% if student.gender == 'Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if student.gender == 'Female' %}selected{% endif %}>Female</option>
+      </select>
+    </label>
+    <label>Religion
+      <select name="religion" style="width:100%;">
+        <option value="" {% if not student.religion %}selected{% endif %}>Unrecorded</option>
+        <option value="Christian" {% if student.religion == 'Christian' %}selected{% endif %}>Christian</option>
+        <option value="Muslim" {% if student.religion == 'Muslim' %}selected{% endif %}>Muslim</option>
+      </select>
+    </label>
+    <label>Class
+      <select name="class_name" style="width:100%;">
+        {% for c in classes %}
+          <option value="{{ c }}" {% if student.class_name == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>LIN (Learner's ID) <input type="text" name="lin" value="{{ student.lin or '' }}" placeholder="e.g. EMPS-LIN-001" style="width:100%;"></label>
+    <label>Stream <input type="text" name="stream" value="{{ student.stream }}" style="width:100%;"></label>
+    <label>Residence
+      <select name="residence" style="width:100%;">
+        <option value="Day" {% if student.residence == 'Day' %}selected{% endif %}>Day</option>
+        <option value="Boarding" {% if student.residence == 'Boarding' %}selected{% endif %}>Boarding</option>
+      </select>
+    </label>
+    <label>Student Type
+      <select name="student_type" style="width:100%;">
+        <option value="Newcomer" {% if student.student_type == 'Newcomer' %}selected{% endif %}>Newcomer</option>
+        <option value="Ongoing" {% if student.student_type == 'Ongoing' %}selected{% endif %}>Ongoing</option>
+      </select>
+    </label>
+    <label>Previous School <input type="text" name="previous_school" value="{{ student.previous_school or '' }}" style="width:100%;"></label>
+    <label>Guardian Name <input type="text" name="guardian_name" value="{{ student.guardian_name or '' }}" style="width:100%;"></label>
+    <label>Guardian Phone <input type="text" name="guardian_phone" value="{{ student.guardian_phone or '' }}" style="width:100%;"></label>
+    <label>Guardian Email <input type="email" name="guardian_email" value="{{ student.guardian_email or '' }}" style="width:100%;"></label>
+    <label>Replace Photo (optional) <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" style="width:100%;"></label>
+    <div style="grid-column:1/-1;display:flex;gap:10px;margin-top:8px;">
+      <button type="submit" class="primary">Save Changes</button>
+      <a class="btn btn-secondary" href="{{ url_for('student_profile', student_id=student.id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
